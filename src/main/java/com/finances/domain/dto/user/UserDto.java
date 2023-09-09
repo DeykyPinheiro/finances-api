@@ -10,14 +10,18 @@ import java.util.Date;
 
 public record UserDto(
 
+        Long id,
+
         String name,
 
 
         String email,
 
+        @DateTimeFormat
         Date birthDate
 ) {
     public UserDto(User user) {
-        this(user.getName(), user.getEmail(), user.getBirthDate());
+        this(user.getId(), user.getName(), user.getEmail(), user.getBirthDate());
     }
+
 }
