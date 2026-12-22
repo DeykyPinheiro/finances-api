@@ -5,13 +5,9 @@ pipeline {
         IMAGE_NAME = "finances-api"
         TEST_CONTAINER = "finances-api-test"
         TEST_PORT = "8081"
-        // Variaveis de banco usadas pelos containers (application.properties / application-prod.properties):
-        //   DB_URL      (opcional) URL JDBC, ex.: jdbc:postgresql://192.168.100.212:5432/postgres?sslmode=disable
-        //               (nao usar postgres:// e nao embutir usuario/senha na URL)
-        //   DB_USER     (opcional) ex.: postgres
-        //   DB_PASSWORD (obrigatoria) senha do PostgreSQL do Coolify
-        // Defina em Jenkins > Manage Jenkins > System > Global properties > Environment variables
-        // (ou como credencial e referencie aqui: DB_PASSWORD = credentials('finances-db-password')).
+        // ID da credencial (Secret text) com a senha do Postgres.
+        // Pode ser sobrescrito por uma variavel de ambiente DB_CREDENTIAL_ID.
+        DB_CREDENTIAL_ID = "finances-db-password"
     }
 
     stages {
@@ -23,21 +19,36 @@ pipeline {
 
         stage('Validar variaveis de banco') {
             steps {
-                sh '''
-                    if [ -z "$DB_PASSWORD" ]; then
-                        echo "ERRO: DB_PASSWORD nao definida. Configure em Manage Jenkins > System > Global properties > Environment variables."
-                        exit 1
-                    fi
-                    if [ -n "$DB_URL" ]; then
-                        case "$DB_URL" in
-                            jdbc:postgresql://*) ;;
-                            *) echo "ERRO: DB_URL deve ser uma URL JDBC (jdbc:postgresql://host:5432/banco?sslmode=disable)."; exit 1 ;;
-                        esac
-                        case "$DB_URL" in
-                            *@*) echo "ERRO: DB_URL nao deve conter usuario/senha; use DB_USER e DB_PASSWORD."; exit 1 ;;
-                        esac
-                    fi
-                '''
+                script {
+                    // Senha: usa a variavel de ambiente DB_PASSWORD se existir; senao, a credencial Secret text.
+                    def password = env.DB_PASSWORD?.trim()
+                    if (!password) {
+                        try {
+                            withCredentials([string(credentialsId: env.DB_CREDENTIAL_ID, variable: 'CREDENTIAL_DB_PASSWORD')]) {
+                                password = env.CREDENTIAL_DB_PASSWORD
+                            }
+                        } catch (Exception e) {
+                            password = null
+                        }
+                    }
+                    if (!password) {
+                        error("DB_PASSWORD nao definida. Crie uma credencial Secret text com ID '${env.DB_CREDENTIAL_ID}' em Manage Jenkins > Credentials > System > Global credentials (unrestricted) > Add Credentials, ou defina a variavel de ambiente DB_PASSWORD em Manage Jenkins > System > Global properties > Environment variables.")
+                    }
+
+                    // URL JDBC: usa DB_URL se existir; senao, o Postgres do Coolify na rede local.
+                    def url = env.DB_URL?.trim() ?: 'jdbc:postgresql://192.168.100.212:5432/postgres?sslmode=disable'
+                    if (!url.startsWith('jdbc:postgresql://')) {
+                        error("DB_URL invalida. Use o formato JDBC: jdbc:postgresql://host:5432/banco?sslmode=disable")
+                    }
+                    if (url.contains('@')) {
+                        error("DB_URL nao deve conter usuario/senha. Use DB_USER e DB_PASSWORD.")
+                    }
+
+                    env.DB_PASSWORD = password
+                    env.DB_URL = url
+                    env.DB_USER = env.DB_USER?.trim() ?: 'postgres'
+                    echo "Banco configurado: ${env.DB_URL} (usuario ${env.DB_USER})"
+                }
             }
         }
 
@@ -54,13 +65,11 @@ pipeline {
             steps {
                 sh '''
                     docker rm -f "$TEST_CONTAINER" || true
-                    set -- -e SPRING_PROFILES_ACTIVE=test -e DB_PASSWORD
-                    if [ -n "$DB_URL" ]; then set -- "$@" -e "DB_URL=$DB_URL"; fi
-                    if [ -n "$DB_USER" ]; then set -- "$@" -e "DB_USER=$DB_USER"; fi
                     docker run -d --name "$TEST_CONTAINER" \
                         --restart unless-stopped \
                         -p "$TEST_PORT":8080 \
-                        "$@" \
+                        -e SPRING_PROFILES_ACTIVE=test \
+                        -e DB_URL -e DB_USER -e DB_PASSWORD \
                         "$IMAGE_NAME:$BRANCH_NAME"
                 '''
             }
@@ -89,13 +98,11 @@ pipeline {
             steps {
                 sh '''
                     docker rm -f finances-api-prod || true
-                    set -- -e SPRING_PROFILES_ACTIVE=prod -e DB_PASSWORD
-                    if [ -n "$DB_URL" ]; then set -- "$@" -e "DB_URL=$DB_URL"; fi
-                    if [ -n "$DB_USER" ]; then set -- "$@" -e "DB_USER=$DB_USER"; fi
                     docker run -d --name finances-api-prod \
                         --restart unless-stopped \
                         -p 8082:8080 \
-                        "$@" \
+                        -e SPRING_PROFILES_ACTIVE=prod \
+                        -e DB_URL -e DB_USER -e DB_PASSWORD \
                         "$IMAGE_NAME:$BRANCH_NAME"
                 '''
             }
