@@ -59,7 +59,7 @@ pipeline {
                 sh """
                     docker rm -f finances-api-prod || true
                     docker run -d --name finances-api-prod \
-                        -p 8080:8080 \
+                        -p 8082:8080 \
                         -e SPRING_PROFILES_ACTIVE=prod \
                         ${IMAGE_NAME}:${BRANCH_NAME}
                 """
