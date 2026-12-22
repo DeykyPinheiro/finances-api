@@ -6,11 +6,12 @@ pipeline {
         TEST_CONTAINER = "finances-api-test"
         TEST_PORT = "8081"
         // Variaveis de banco usadas pelos containers (application.properties / application-prod.properties):
-        //   DB_URL      (opcional) ex.: jdbc:postgresql://179.43.29.188:5432/postgres?sslmode=disable
+        //   DB_URL      (opcional) URL JDBC, ex.: jdbc:postgresql://192.168.100.212:5432/postgres?sslmode=disable
+        //               (nao usar postgres:// e nao embutir usuario/senha na URL)
         //   DB_USER     (opcional) ex.: postgres
         //   DB_PASSWORD (obrigatoria) senha do PostgreSQL do Coolify
-        // Defina em Jenkins > Manage Jenkins > System > Global properties (ou como credencial e
-        // referencie aqui: DB_PASSWORD = credentials('finances-db-password')).
+        // Defina em Jenkins > Manage Jenkins > System > Global properties > Environment variables
+        // (ou como credencial e referencie aqui: DB_PASSWORD = credentials('finances-db-password')).
     }
 
     stages {
@@ -24,8 +25,17 @@ pipeline {
             steps {
                 sh '''
                     if [ -z "$DB_PASSWORD" ]; then
-                        echo "ERRO: DB_PASSWORD nao definida. Configure a variavel/credencial no Jenkins."
+                        echo "ERRO: DB_PASSWORD nao definida. Configure em Manage Jenkins > System > Global properties > Environment variables."
                         exit 1
+                    fi
+                    if [ -n "$DB_URL" ]; then
+                        case "$DB_URL" in
+                            jdbc:postgresql://*) ;;
+                            *) echo "ERRO: DB_URL deve ser uma URL JDBC (jdbc:postgresql://host:5432/banco?sslmode=disable)."; exit 1 ;;
+                        esac
+                        case "$DB_URL" in
+                            *@*) echo "ERRO: DB_URL nao deve conter usuario/senha; use DB_USER e DB_PASSWORD."; exit 1 ;;
+                        esac
                     fi
                 '''
             }
