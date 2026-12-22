@@ -5,6 +5,12 @@ pipeline {
         IMAGE_NAME = "finances-api"
         TEST_CONTAINER = "finances-api-test"
         TEST_PORT = "8081"
+        // Variaveis de banco usadas pelos containers (application.properties / application-prod.properties):
+        //   DB_URL      (opcional) ex.: jdbc:postgresql://179.43.29.188:5432/postgres?sslmode=disable
+        //   DB_USER     (opcional) ex.: postgres
+        //   DB_PASSWORD (obrigatoria) senha do PostgreSQL do Coolify
+        // Defina em Jenkins > Manage Jenkins > System > Global properties (ou como credencial e
+        // referencie aqui: DB_PASSWORD = credentials('finances-db-password')).
     }
 
     stages {
@@ -14,9 +20,20 @@ pipeline {
             }
         }
 
+        stage('Validar variaveis de banco') {
+            steps {
+                sh '''
+                    if [ -z "$DB_PASSWORD" ]; then
+                        echo "ERRO: DB_PASSWORD nao definida. Configure a variavel/credencial no Jenkins."
+                        exit 1
+                    fi
+                '''
+            }
+        }
+
         stage('Build imagem Docker') {
             steps {
-                sh "docker build -t ${IMAGE_NAME}:${BRANCH_NAME} ."
+                sh 'docker build -t "$IMAGE_NAME:$BRANCH_NAME" .'
             }
         }
 
@@ -25,13 +42,17 @@ pipeline {
                 branch 'developer'
             }
             steps {
-                sh """
-                    docker rm -f ${TEST_CONTAINER} || true
-                    docker run -d --name ${TEST_CONTAINER} \
-                        -p ${TEST_PORT}:8080 \
-                        -e SPRING_PROFILES_ACTIVE=test \
-                        ${IMAGE_NAME}:${BRANCH_NAME}
-                """
+                sh '''
+                    docker rm -f "$TEST_CONTAINER" || true
+                    set -- -e SPRING_PROFILES_ACTIVE=test -e DB_PASSWORD
+                    if [ -n "$DB_URL" ]; then set -- "$@" -e "DB_URL=$DB_URL"; fi
+                    if [ -n "$DB_USER" ]; then set -- "$@" -e "DB_USER=$DB_USER"; fi
+                    docker run -d --name "$TEST_CONTAINER" \
+                        --restart unless-stopped \
+                        -p "$TEST_PORT":8080 \
+                        "$@" \
+                        "$IMAGE_NAME:$BRANCH_NAME"
+                '''
             }
         }
 
@@ -47,7 +68,7 @@ pipeline {
                 }
             }
             steps {
-                sh "docker rm -f ${TEST_CONTAINER} || true"
+                sh 'docker rm -f "$TEST_CONTAINER" || true'
             }
         }
 
@@ -56,13 +77,17 @@ pipeline {
                 branch 'main'
             }
             steps {
-                sh """
+                sh '''
                     docker rm -f finances-api-prod || true
+                    set -- -e SPRING_PROFILES_ACTIVE=prod -e DB_PASSWORD
+                    if [ -n "$DB_URL" ]; then set -- "$@" -e "DB_URL=$DB_URL"; fi
+                    if [ -n "$DB_USER" ]; then set -- "$@" -e "DB_USER=$DB_USER"; fi
                     docker run -d --name finances-api-prod \
+                        --restart unless-stopped \
                         -p 8082:8080 \
-                        -e SPRING_PROFILES_ACTIVE=prod \
-                        ${IMAGE_NAME}:${BRANCH_NAME}
-                """
+                        "$@" \
+                        "$IMAGE_NAME:$BRANCH_NAME"
+                '''
             }
         }
     }

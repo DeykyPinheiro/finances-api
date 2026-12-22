@@ -1,6 +1,7 @@
 package com.finances.common.secutiry.resourceserver;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,6 +32,9 @@ public class ResourceServerConfig {
 
     private SecurityFilter securityFilter;
 
+    @Value("${finances.cors.allowed-origins:http://localhost:4200}")
+    private String[] allowedOrigins;
+
     @Autowired
     public ResourceServerConfig(SecurityFilter securityFilter) {
         this.securityFilter = securityFilter;
@@ -58,7 +62,7 @@ public class ResourceServerConfig {
         corsConfiguration.setAllowCredentials(true);
         corsConfiguration.setAllowedHeaders(List.of("*"));
         corsConfiguration.setMaxAge(3600L);
-        corsConfiguration.setAllowedOrigins(List.of("http://localhost:4200"));
+        corsConfiguration.setAllowedOrigins(Arrays.asList(allowedOrigins));
         corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -3,13 +3,13 @@ package com.finances.domain.service;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.finances.domain.dto.token.TokenDto;
 import com.finances.domain.model.User;
-import org.checkerframework.checker.units.qual.A;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.security.core.GrantedAuthority;
 
 import javax.xml.crypto.Data;
@@ -23,6 +23,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 class TokenServiceTest {
 
     @InjectMocks
