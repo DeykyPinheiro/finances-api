@@ -41,8 +41,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        KEYSTORE_PASSWORD: ${JWT_KEYSTORE_PASSWORD}
     image: ${API_IMAGE}
     restart: unless-stopped
     depends_on:

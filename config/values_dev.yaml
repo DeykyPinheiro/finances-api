@@ -26,7 +26,7 @@ SPRING_PROFILES_ACTIVE: dev
 # CORS (lista separada por virgula)
 CORS_ALLOWED_ORIGINS: http://localhost:4200
 
-# Keystore JWT (a imagem gera /app/keys/keystore.jks no build usando JWT_KEYSTORE_PASSWORD)
+# Keystore JWT (copiado do projeto: src/main/resources/keys/keystore.jks)
 JWT_KEYSTORE_LOCATION: file:/app/keys/keystore.jks
 JWT_KEYSTORE_PASSWORD: dev-keystore
 JWT_KEYSTORE_ALIAS: finances

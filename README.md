@@ -69,8 +69,8 @@ do Jenkins (o caminho é resolvido no host).
 O Postgres publica `${POSTGRES_HOST_PORT}` no host, então dá para abrir um cliente SQL em
 `localhost:${POSTGRES_HOST_PORT}` ou usar `docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB`.
 
-`JWT_KEYSTORE_PASSWORD` também é usado como build arg do keystore gerado na imagem. Se o build
-não receber a senha, o `Dockerfile` gera uma senha aleatória e a lê no startup do container.
+`JWT_KEYSTORE_PASSWORD` é a senha do keystore que já existe no projeto
+(`src/main/resources/keys/keystore.jks`). A imagem apenas copia esse arquivo; nada é gerado no build.
 
 ## Rodar no IntelliJ
 
