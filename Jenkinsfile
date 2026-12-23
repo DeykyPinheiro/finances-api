@@ -1,111 +1,110 @@
 pipeline {
     agent any
 
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 20, unit: 'MINUTES')
+    }
+
+    parameters {
+        booleanParam(name: 'SUBIR_TESTE', defaultValue: false, description: 'Sobe esta branch no ambiente de teste')
+        choice(name: 'TTL_HORAS', choices: ['2', '4', '8'], description: 'Tempo no ar quando subido manualmente')
+    }
+
     environment {
-        IMAGE_NAME = "finances-api"
-        TEST_CONTAINER = "finances-api-test"
-        TEST_PORT = "8081"
-        // ID da credencial (Secret text) com a senha do Postgres.
-        // Pode ser sobrescrito por uma variavel de ambiente DB_CREDENTIAL_ID.
-        DB_CREDENTIAL_ID = "finances-db-password"
+        PROD_BRANCH = 'main'   // troque para 'master' se for o caso
+        IMAGE = "finances-api:${env.BRANCH_NAME.replace('/', '-')}-${env.BUILD_NUMBER}"
     }
 
     stages {
-        stage('Checkout') {
+        stage('Build') {
             steps {
-                checkout scm
+                sh 'docker build -t "$IMAGE" .'
             }
         }
 
-        stage('Validar variaveis de banco') {
+        stage('Deploy produção') {
+            when { expression { env.BRANCH_NAME == env.PROD_BRANCH } }
+            steps {
+                deploy('prod', '8082')
+            }
+        }
+
+        stage('Ambiente de teste') {
             steps {
                 script {
-                    // Senha: usa a variavel de ambiente DB_PASSWORD se existir; senao, a credencial Secret text.
-                    def password = env.DB_PASSWORD?.trim()
-                    if (!password) {
-                        try {
-                            withCredentials([string(credentialsId: env.DB_CREDENTIAL_ID, variable: 'CREDENTIAL_DB_PASSWORD')]) {
-                                password = env.CREDENTIAL_DB_PASSWORD
-                            }
-                        } catch (Exception e) {
-                            password = null
-                        }
-                    }
-                    if (!password) {
-                        error("DB_PASSWORD nao definida. Crie uma credencial Secret text com ID '${env.DB_CREDENTIAL_ID}' em Manage Jenkins > Credentials > System > Global credentials (unrestricted) > Add Credentials, ou defina a variavel de ambiente DB_PASSWORD em Manage Jenkins > System > Global properties > Environment variables.")
-                    }
+                    boolean isDev = env.BRANCH_NAME == 'developer'
+                    boolean isProd = env.BRANCH_NAME == env.PROD_BRANCH
+                    boolean diverged = (isDev || isProd) && developerDiverged()
 
-                    // URL JDBC: usa DB_URL se existir; senao, o Postgres do Coolify na rede local.
-                    def url = env.DB_URL?.trim() ?: 'jdbc:postgresql://192.168.100.212:5432/postgres?sslmode=disable'
-                    if (!url.startsWith('jdbc:postgresql://')) {
-                        error("DB_URL invalida. Use o formato JDBC: jdbc:postgresql://host:5432/banco?sslmode=disable")
-                    }
-                    if (url.contains('@')) {
-                        error("DB_URL nao deve conter usuario/senha. Use DB_USER e DB_PASSWORD.")
-                    }
-
-                    env.DB_PASSWORD = password
-                    env.DB_URL = url
-                    env.DB_USER = env.DB_USER?.trim() ?: 'postgres'
-                    echo "Banco configurado: ${env.DB_URL} (usuario ${env.DB_USER})"
-                }
-            }
-        }
-
-        stage('Build imagem Docker') {
-            steps {
-                sh 'docker build -t "$IMAGE_NAME:$BRANCH_NAME" .'
-            }
-        }
-
-        stage('Subir ambiente de teste (developer)') {
-            when {
-                branch 'developer'
-            }
-            steps {
-                sh '''
-                    docker rm -f "$TEST_CONTAINER" || true
-                    docker run -d --name "$TEST_CONTAINER" \
-                        --restart unless-stopped \
-                        -p "$TEST_PORT":8080 \
-                        -e SPRING_PROFILES_ACTIVE=test \
-                        -e DB_URL -e DB_USER -e DB_PASSWORD \
-                        "$IMAGE_NAME:$BRANCH_NAME"
-                '''
-            }
-        }
-
-        stage('Derrubar ambiente de teste (developer == main)') {
-            when {
-                allOf {
-                    branch 'developer'
-                    expression {
-                        def devCommit = sh(script: "git rev-parse origin/developer", returnStdout: true).trim()
-                        def mainCommit = sh(script: "git rev-parse origin/main", returnStdout: true).trim()
-                        return devCommit == mainCommit
+                    if (isDev && diverged) {
+                        deployTest()
+                    } else if (params.SUBIR_TESTE && !isProd) {
+                        deployTest()
+                        scheduleShutdown(params.TTL_HORAS as int)
+                    } else if ((isDev || isProd) && !diverged && !manualRunning()) {
+                        sh 'docker rm -f finances-api-test || true'
                     }
                 }
             }
-            steps {
-                sh 'docker rm -f "$TEST_CONTAINER" || true'
-            }
         }
+    }
+}
 
-        stage('Deploy produção (main)') {
-            when {
-                branch 'main'
-            }
-            steps {
-                sh '''
-                    docker rm -f finances-api-prod || true
-                    docker run -d --name finances-api-prod \
-                        --restart unless-stopped \
-                        -p 8082:8080 \
-                        -e SPRING_PROFILES_ACTIVE=prod \
-                        -e DB_URL -e DB_USER -e DB_PASSWORD \
-                        "$IMAGE_NAME:$BRANCH_NAME"
-                '''
-            }
+def developerDiverged() {
+    withCredentials([gitUsernamePassword(credentialsId: 'finances-git')]) {
+        sh '''
+            git fetch --no-tags origin \
+                "+refs/heads/$PROD_BRANCH:refs/remotes/origin/$PROD_BRANCH" \
+                "+refs/heads/developer:refs/remotes/origin/developer"
+        '''
+    }
+    int status = sh(returnStatus: true,
+                    script: 'git diff --quiet "origin/$PROD_BRANCH" origin/developer')
+    if (status > 1) {
+        error('Falha ao comparar as branches')
+    }
+    return status == 1
+}
+
+def deployTest() {
+    sh 'docker rm -f finances-api-test-ttl || true'
+    deploy('test', '8081')
+}
+
+def scheduleShutdown(int hours) {
+    withEnv(["SECONDS_UP=${hours * 3600}"]) {
+        sh '''
+            docker run -d --rm --name finances-api-test-ttl \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                docker:27-cli \
+                sh -c "sleep $SECONDS_UP && docker rm -f finances-api-test"
+        '''
+    }
+}
+
+def manualRunning() {
+    return sh(returnStatus: true,
+              script: 'docker inspect finances-api-test-ttl > /dev/null 2>&1') == 0
+}
+
+def deploy(String profile, String port) {
+    withCredentials([
+        string(credentialsId: "finances-db-url-${profile}", variable: 'DB_URL'),
+        usernamePassword(credentialsId: "finances-db-${profile}",
+                         usernameVariable: 'DB_USER',
+                         passwordVariable: 'DB_PASSWORD')
+    ]) {
+        withEnv(["PROFILE=${profile}", "PORT=${port}"]) {
+            sh '''
+                docker rm -f "finances-api-$PROFILE" || true
+                docker run -d --name "finances-api-$PROFILE" \
+                    --restart unless-stopped \
+                    -p "$PORT":8080 \
+                    -e SPRING_PROFILES_ACTIVE="$PROFILE" \
+                    -e DB_URL -e DB_USER -e DB_PASSWORD \
+                    "$IMAGE"
+            '''
         }
     }
 }
