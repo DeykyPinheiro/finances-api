@@ -11,7 +11,7 @@ pipeline {
     // main  -> sempre faz o deploy de producao.
     // developer -> usa ACAO_TESTE=AUTOMATICO (padrao): sobe se divergir da main, derruba se igual.
     triggers {
-        pollSCM('H/5 * * * *')
+        pollSCM('* * * * *')
     }
 
     parameters {
