@@ -27,6 +27,7 @@ API de finanças pessoais em Spring Boot 3.5 (Java 17), PostgreSQL 18, migration
 ./src/main/resources/application-hml.yml    # perfil hml
 ./src/main/resources/application-prd.yml    # perfil prd
 ./src/test/resources/application-test.yml   # perfil de testes
+./src/main/java/com/finances/common/springdoc  # OpenAPI / Swagger UI
 ```
 
 Nenhum valor sensível tem padrão no código ou no compose: cada ambiente lê o seu
@@ -125,6 +126,10 @@ export TEST_JWT_KEYSTORE_PASSWORD=...
 export TEST_JWT_KEYSTORE_ALIAS=finances
 ./mvnw test
 ```
+
+O Swagger UI fica em `http://localhost:${API_PORT}/v1/swagger-ui.html`
+e o OpenAPI em `http://localhost:${API_PORT}/v1/v3/api-docs`.
+Nas operações autenticadas, use **Authorize** com o JWT retornado pelo login.
 
 ## Endpoints
 
