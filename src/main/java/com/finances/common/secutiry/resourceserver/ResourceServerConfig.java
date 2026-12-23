@@ -48,6 +48,7 @@ public class ResourceServerConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(antMatcher("/auth/**")).permitAll()
+                        .requestMatchers(antMatcher(HttpMethod.GET, "/hello")).permitAll()
                         .requestMatchers(antMatcher(HttpMethod.POST, "/users/**")).permitAll()
                         .anyRequest().authenticated()
                 )
