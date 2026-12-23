@@ -12,6 +12,6 @@ public class HelloController {
 
     @GetMapping
     public Map<String, String> hello() {
-        return Map.of("message", "Hello World funcionado!");
+        return Map.of("message", "Hello World funcionando!");
     }
 }

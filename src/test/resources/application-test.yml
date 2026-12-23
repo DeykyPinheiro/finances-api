@@ -1,15 +1,24 @@
 # Perfil de testes (@ActiveProfiles("test")).
+# Banco em memoria H2: os testes rodam sem depender de um PostgreSQL externo.
+# NON_KEYWORDS=TRANSACTION libera o nome da tabela "transaction".
 spring:
   datasource:
-    url: ${TEST_DB_URL}
-    username: ${TEST_DB_USER}
-    password: ${TEST_DB_PASSWORD}
+    url: jdbc:h2:mem:finances_test;DB_CLOSE_DELAY=-1;NON_KEYWORDS=TRANSACTION
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
 
 finances:
   cors:
-    allowed-origins: ${TEST_CORS_ALLOWED_ORIGINS}
+    allowed-origins: http://localhost:4200
   jwt:
     keystore:
-      jks-location: ${TEST_JWT_KEYSTORE_LOCATION}
-      password: ${TEST_JWT_KEYSTORE_PASSWORD}
-      keypair-alias: ${TEST_JWT_KEYSTORE_ALIAS}
+      jks-location: classpath:keys/keystore.jks
+      password: dev-keystore
+      keypair-alias: finances
