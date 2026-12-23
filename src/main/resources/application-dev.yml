@@ -1,0 +1,4 @@
+# Perfil de desenvolvimento (SPRING_PROFILES_ACTIVE=dev).
+logging:
+  level:
+    com.finances: DEBUG

@@ -1,0 +1,4 @@
+# Perfil de homologacao (SPRING_PROFILES_ACTIVE=hml).
+logging:
+  level:
+    com.finances: INFO

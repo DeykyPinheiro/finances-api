@@ -7,3 +7,5 @@ mvnw
 mvnw.cmd
 *.md
 *.log
+config/
+etc/

@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,12 +8,25 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'SUBIR_TESTE', defaultValue: false, description: 'Sobe esta branch no ambiente de teste')
-        choice(name: 'TTL_HORAS', choices: ['2', '4', '8'], description: 'Tempo no ar quando subido manualmente')
+        booleanParam(
+            name: 'SUBIR_TESTE',
+            defaultValue: false,
+            description: 'Sobe esta branch no ambiente de teste'
+        )
+        choice(
+            name: 'TTL_HORAS',
+            choices: ['2', '4', '8'],
+            description: 'Tempo no ar quando subido manualmente'
+        )
+        string(
+            name: 'CORS_ORIGINS',
+            defaultValue: '',
+            description: 'Origens permitidas no CORS, separadas por virgula (ex.: https://app.exemplo.com)'
+        )
     }
 
     environment {
-        PROD_BRANCH = 'main'   // troque para 'master' se for o caso
+        PROD_BRANCH = 'main'
         IMAGE = "finances-api:${env.BRANCH_NAME.replace('/', '-')}-${env.BUILD_NUMBER}"
     }
 
@@ -24,9 +38,13 @@ pipeline {
         }
 
         stage('Deploy produção') {
-            when { expression { env.BRANCH_NAME == env.PROD_BRANCH } }
+            when {
+                expression {
+                    env.BRANCH_NAME == env.PROD_BRANCH
+                }
+            }
             steps {
-                deploy('prod', '8082')
+                deploy('prd', '8082')
             }
         }
 
@@ -52,18 +70,28 @@ pipeline {
 }
 
 def developerDiverged() {
-    withCredentials([gitUsernamePassword(credentialsId: 'finances-git')]) {
+    withCredentials([
+        gitUsernamePassword(
+            credentialsId: 'github-token',
+            gitToolName: 'Default'
+        )
+    ]) {
         sh '''
             git fetch --no-tags origin \
                 "+refs/heads/$PROD_BRANCH:refs/remotes/origin/$PROD_BRANCH" \
                 "+refs/heads/developer:refs/remotes/origin/developer"
         '''
     }
-    int status = sh(returnStatus: true,
-                    script: 'git diff --quiet "origin/$PROD_BRANCH" origin/developer')
+
+    int status = sh(
+        returnStatus: true,
+        script: 'git diff --quiet "origin/$PROD_BRANCH" origin/developer'
+    )
+
     if (status > 1) {
         error('Falha ao comparar as branches')
     }
+
     return status == 1
 }
 
@@ -84,25 +112,49 @@ def scheduleShutdown(int hours) {
 }
 
 def manualRunning() {
-    return sh(returnStatus: true,
-              script: 'docker inspect finances-api-test-ttl > /dev/null 2>&1') == 0
+    return sh(
+        returnStatus: true,
+        script: 'docker inspect finances-api-test-ttl > /dev/null 2>&1'
+    ) == 0
 }
 
 def deploy(String profile, String port) {
+
+    // Credenciais cadastradas no Jenkins (Global): finances-db-url, finances-db-user,
+    // finances-db-password e github-token. Nao existem credenciais separadas para o
+    // ambiente de teste, entao os dois ambientes usam o mesmo banco.
     withCredentials([
-        string(credentialsId: "finances-db-url-${profile}", variable: 'DB_URL'),
-        usernamePassword(credentialsId: "finances-db-${profile}",
-                         usernameVariable: 'DB_USER',
-                         passwordVariable: 'DB_PASSWORD')
+        string(
+            credentialsId: 'finances-db-url',
+            variable: 'DB_URL'
+        ),
+        string(
+            credentialsId: 'finances-db-user',
+            variable: 'DB_USER'
+        ),
+        string(
+            credentialsId: 'finances-db-password',
+            variable: 'DB_PASSWORD'
+        )
     ]) {
-        withEnv(["PROFILE=${profile}", "PORT=${port}"]) {
+        withEnv([
+            "PROFILE=${profile}",
+            "PORT=${port}",
+            "CORS_ALLOWED_ORIGINS=${params.CORS_ORIGINS}"
+        ]) {
             sh '''
                 docker rm -f "finances-api-$PROFILE" || true
-                docker run -d --name "finances-api-$PROFILE" \
+
+                docker run -d \
+                    --name "finances-api-$PROFILE" \
                     --restart unless-stopped \
-                    -p "$PORT":8080 \
+                    -p "$PORT:$PORT" \
+                    -e SERVER_PORT="$PORT" \
                     -e SPRING_PROFILES_ACTIVE="$PROFILE" \
-                    -e DB_URL -e DB_USER -e DB_PASSWORD \
+                    -e DB_URL \
+                    -e DB_USER \
+                    -e DB_PASSWORD \
+                    -e CORS_ALLOWED_ORIGINS \
                     "$IMAGE"
             '''
         }

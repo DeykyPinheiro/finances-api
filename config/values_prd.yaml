@@ -1,0 +1,22 @@
+# Valores do ambiente de producao (branch main).
+# Uso: docker compose --env-file config/values_prd.yaml up -d --build
+#
+# Sem COMPOSE_PROFILES: o Postgres do compose nao sobe em producao, o banco e externo (Coolify).
+# Preencha todos os valores antes do deploy; nenhum tem padrao.
+
+APP_ENV: prd
+
+API_PORT:
+
+# Banco PostgreSQL externo (Coolify)
+DB_URL:
+DB_USER:
+DB_PASSWORD:
+
+SPRING_PROFILES_ACTIVE: prd
+
+CORS_ALLOWED_ORIGINS:
+
+JWT_KEYSTORE_LOCATION:
+JWT_KEYSTORE_PASSWORD:
+JWT_KEYSTORE_ALIAS:

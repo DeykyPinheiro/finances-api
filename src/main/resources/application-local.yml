@@ -1,0 +1,4 @@
+# Perfil local (padrao quando SPRING_PROFILES_ACTIVE nao e definido).
+logging:
+  level:
+    com.finances: DEBUG

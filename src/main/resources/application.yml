@@ -1,0 +1,36 @@
+# Valores comuns a todos os ambientes.
+# Nenhum valor sensivel aqui: tudo vem de variavel de ambiente (config/values_<env>.yaml).
+spring:
+  application:
+    name: finances-api
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+server:
+  error:
+    include-stacktrace: never
+  servlet:
+    context-path: /v1
+
+finances:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  jwt:
+    keystore:
+      jks-location: ${JWT_KEYSTORE_LOCATION}
+      password: ${JWT_KEYSTORE_PASSWORD}
+      keypair-alias: ${JWT_KEYSTORE_ALIAS}

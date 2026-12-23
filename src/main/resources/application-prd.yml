@@ -1,0 +1,12 @@
+# Perfil de producao (SPRING_PROFILES_ACTIVE=prd).
+# Em producao o schema e responsabilidade exclusiva das migrations do Flyway.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    clean-disabled: true
+
+logging:
+  level:
+    com.finances: INFO

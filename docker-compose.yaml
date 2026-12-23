@@ -1,0 +1,69 @@
+# Ambiente local da finances-api: API Spring Boot + PostgreSQL 18.
+#
+# Uso:
+#   docker compose --env-file config/values_dev.yaml up -d --build
+#
+# API:      http://localhost:${API_PORT}/v1   (ex.: GET /v1/auth/jwks)
+# Postgres: localhost:${POSTGRES_PORT}, banco ${POSTGRES_DB}
+#
+# Nenhum valor padrao: todas as variaveis vem de config/values_dev.yaml.
+# As migrations do Flyway (src/main/resources/db/migration) rodam sozinhas ao subir a API.
+
+name: finances-api
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: finances-postgres
+    restart: unless-stopped
+    env_file:
+      - ./config/values_dev.yaml
+    ports:
+      # Publicada no host para a API tambem poder rodar pela IDE (run configuration "finances-api (local)")
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
+    command: ["postgres", "-p", "${POSTGRES_PORT}"]
+    volumes:
+      # No Postgres 18+ o volume oficial fica em /var/lib/postgresql (PGDATA=/var/lib/postgresql/18/docker)
+      - postgres_data:/var/lib/postgresql
+      # Cria o banco de testes na primeira inicializacao do volume
+      - ./config/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -p \"$$POSTGRES_PORT\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        KEYSTORE_PASSWORD: ${JWT_KEYSTORE_PASSWORD}
+    image: finances-api:local
+    container_name: finances-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: ${API_PORT}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      DB_URL: ${DB_URL}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      JWT_KEYSTORE_LOCATION: ${JWT_KEYSTORE_LOCATION}
+      JWT_KEYSTORE_PASSWORD: ${JWT_KEYSTORE_PASSWORD}
+      JWT_KEYSTORE_ALIAS: ${JWT_KEYSTORE_ALIAS}
+    ports:
+      - "${API_PORT}:${API_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/'$$SERVER_PORT''"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  postgres_data:

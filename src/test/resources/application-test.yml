@@ -1,0 +1,15 @@
+# Perfil de testes (@ActiveProfiles("test")).
+spring:
+  datasource:
+    url: ${TEST_DB_URL}
+    username: ${TEST_DB_USER}
+    password: ${TEST_DB_PASSWORD}
+
+finances:
+  cors:
+    allowed-origins: ${TEST_CORS_ALLOWED_ORIGINS}
+  jwt:
+    keystore:
+      jks-location: ${TEST_JWT_KEYSTORE_LOCATION}
+      password: ${TEST_JWT_KEYSTORE_PASSWORD}
+      keypair-alias: ${TEST_JWT_KEYSTORE_ALIAS}
