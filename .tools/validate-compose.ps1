@@ -30,8 +30,7 @@ foreach ($target in $targets) {
         (Get-Content $target.File) `
             -replace '^API_PORT:\s*$', "API_PORT: $($target.Port)" `
             -replace '^POSTGRES_HOST_PORT:\s*$', "POSTGRES_HOST_PORT: $($target.DbPort)" `
-            -replace '^API_IMAGE:\s*$', 'API_IMAGE: finances-api:validate' `
-            -replace '^JWT_KEYSTORE_HOST_PATH:\s*$', 'JWT_KEYSTORE_HOST_PATH: /srv/finances/keystore.jks' |
+            -replace '^API_IMAGE:\s*$', 'API_IMAGE: finances-api:validate' |
             Set-Content $envFile
     }
 

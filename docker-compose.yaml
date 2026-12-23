@@ -60,9 +60,6 @@ services:
       JWT_KEYSTORE_ALIAS: ${JWT_KEYSTORE_ALIAS}
     ports:
       - "${API_PORT}:${API_PORT}"
-    volumes:
-      # Keystore JWT fornecido pelo host; nada e gerado no build da imagem.
-      - "${JWT_KEYSTORE_HOST_PATH}:${JWT_KEYSTORE_CONTAINER_PATH}:ro"
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/'$$SERVER_PORT''"]
       interval: 10s

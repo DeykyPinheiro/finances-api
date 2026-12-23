@@ -15,9 +15,9 @@ WORKDIR /app
 
 COPY --from=build /app/target/demo-0.0.1-SNAPSHOT.jar /app/app.jar
 
-# Keystore JWT: nao e gerado nem copiado no build. Ele e montado em /app/keys pelo
-# compose (volume read-only), a partir do caminho definido em JWT_KEYSTORE_HOST_PATH.
-RUN mkdir -p /app/keys
+# Keystore JWT vem do projeto (src/main/resources/keys/keystore.jks). Nao e gerado no build:
+# se o arquivo nao estiver no contexto, o build falha aqui em vez de criar uma chave nova.
+COPY src/main/resources/keys/keystore.jks /app/keys/keystore.jks
 
 ENV JWT_KEYSTORE_LOCATION=file:/app/keys/keystore.jks \
     JWT_KEYSTORE_ALIAS=finances
