@@ -33,5 +33,4 @@ build/
 .vscode/
 
 ### Cryptographic Keys ###
-# O keystore JWT faz parte do projeto e precisa ir para o build da imagem.
-!src/main/resources/keys/keystore.jks
+src/main/resources/keys
