@@ -1,0 +1,36 @@
+f8d6ed9|chore: adiciona licenca do projeto
+5da6f83|feat: cria cadastro de usuario com controller, servico, repositorio e migration
+8c6f36b|test: adiciona testes de CRUD de usuario no controller
+11ae6fc|feat: adiciona excecoes de negocio e de entidade nao encontrada
+32843c7|feat: adiciona tratamento global de erros com problem details
+33a567e|test: adiciona teste de integracao do repositorio de usuario
+daa22d8|feat: implementa CRUD de usuario no servico com DTO de atualizacao
+93a94c6|feat: move controller de usuario para o pacote de controllers
+c975bc5|feat: serializa paginacao no formato global de pagina
+9ab22b6|feat: configura ModelMapper para conversao de DTOs
+878f51e|feat: rejeita requisicoes com campos desconhecidos no corpo
+01264de|refactor: simplifica servico de usuario
+ee31910|test: cobre servico de usuario e ajusta controller e modelo
+bab0d90|feat: implementa autenticacao com JWT e testes
+0dbbf33|feat: trata argumentos invalidos no handler global de erros
+82a1fcc|feat: adiciona login com emissao de token e filtro de seguranca
+21d07d4|feat: adiciona modelos de conta e transacao com enums de banco e tipo
+11831ad|feat: modela conta e transacao e cria migration inicial
+beb2267|feat: adiciona Dockerfile da aplicacao
+734fe82|feat: finaliza modelagem de conta e transacao com migration V2
+d7f596d|feat: consolida fluxo de autenticacao de usuario
+e5e0344|feat: adiciona configuracao de CORS
+fbd4204|feat: integra fluxo de autenticacao com servico de keystore e testes
+effcc39|chore: integra branch userflow na develop
+9be0a3e|ci: adiciona pipeline do Jenkins para build e deploy da imagem
+94c3b1d|chore: ajusta Dockerfile para build multi-stage
+9be7da8|chore: ajusta Dockerfile para instalar Maven na imagem
+21bb4c8|chore: simplifica Dockerfile com imagem JDK e Maven
+204bf49|ci: ajusta pipeline do Jenkins
+d29d9e3|feat: parametriza datasource, CORS e keystore e configura PostgreSQL 18 do Coolify
+ff2bab9|fix: usa IP local do Coolify e valida URL JDBC no pipeline
+bd353e9|fix: resolve senha do banco pela credencial do Jenkins ou variavel de ambiente
+1a665c6|ci: atualiza pipeline do Jenkins
+6274943|refactor: organiza configuracao por ambiente e compose local
+edf4fc4|feat: separa compose por ambiente com projetos dedicados e scripts em .tools
+1c81515|fix: libera CORS e limpa containers legados antes do compose up
