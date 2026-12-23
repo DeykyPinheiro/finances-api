@@ -1,14 +1,11 @@
 # Valores do ambiente de producao (branch main).
-# Uso: docker compose --env-file config/values_prd.yaml up -d --build
-#
-# Sem COMPOSE_PROFILES: o Postgres do compose nao sobe em producao, o banco e externo (Coolify).
-# Preencha todos os valores antes do deploy; nenhum tem padrao.
+# Lido pelo Jenkins com readYaml e convertido em .jenkins.env para o docker compose.
+# Nada aqui tem valor padrao no docker-compose.yaml.
 
-APP_ENV: prd
-
+# Porta publicada (sobrescrita pelo Jenkins com PROD_PORT)
 API_PORT:
 
-# Banco PostgreSQL externo (Coolify)
+# Banco PostgreSQL externo (Coolify): as credenciais vem das credenciais do Jenkins
 DB_URL:
 DB_USER:
 DB_PASSWORD:
@@ -17,6 +14,18 @@ SPRING_PROFILES_ACTIVE: prd
 
 CORS_ALLOWED_ORIGINS:
 
-JWT_KEYSTORE_LOCATION:
+JWT_KEYSTORE_LOCATION: file:/app/keys/keystore.jks
 JWT_KEYSTORE_PASSWORD:
-JWT_KEYSTORE_ALIAS:
+JWT_KEYSTORE_ALIAS: finances
+
+# Tag da imagem (sobrescrita pelo Jenkins com o numero do build)
+API_IMAGE:
+
+# O servico postgres nao sobe em producao (profile dev), mas o compose interpola
+# as variaveis dele ao ler o arquivo, entao elas precisam existir.
+POSTGRES_IMAGE: finances-postgres:prd
+POSTGRES_PORT: 5432
+POSTGRES_HOST_PORT: 5433
+POSTGRES_DB:
+POSTGRES_USER:
+POSTGRES_PASSWORD:

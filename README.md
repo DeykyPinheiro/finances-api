@@ -7,13 +7,17 @@ API de finanças pessoais em Spring Boot 3.5 (Java 17), PostgreSQL 18, migration
 ```
 ./config
 ./config/values_dev.yaml      # valores do ambiente local
-./config/values_hml.yaml      # valores do ambiente de homologação
+./config/values_hml.yaml      # valores do ambiente de desenvolvimento efêmero (branch developer)
 ./config/values_prd.yaml      # valores do ambiente de produção (preencher antes do deploy)
 ./etc
 ./etc/eclipse                 # prefs de formatação/compilador do Eclipse
 ./etc/intellij                # code style do IntelliJ
-./docker-compose.yaml         # ambiente local: API + PostgreSQL
-./config/init                 # scripts executados na primeira inicialização do Postgres (cria finances_test)
+./.tools
+./.tools/compose-local.ps1    # sobe/derruba o ambiente local (Windows)
+./.tools/compose-local.sh     # sobe/derruba o ambiente local (Linux/macOS)
+./.tools/validate-compose.ps1 # valida o compose contra os três arquivos de valores
+./.tools/postgres             # imagem do Postgres com o SQL de inicialização embutido
+./docker-compose.yaml         # compose único: API + PostgreSQL (postgres só no profile dev)
 ./Dockerfile
 ./Jenkinsfile
 ./pom.xml
@@ -25,35 +29,45 @@ API de finanças pessoais em Spring Boot 3.5 (Java 17), PostgreSQL 18, migration
 ./src/test/resources/application-test.yml   # perfil de testes
 ```
 
-Nenhum valor sensível tem padrão no código ou no compose: o ambiente local lê
-`config/values_dev.yaml` (via `--env-file`), e o compose referencia as variáveis sem valor de fallback.
+Nenhum valor sensível tem padrão no código ou no compose: cada ambiente lê o seu
+`config/values_<env>.yaml` (via `--env-file`), e o compose referencia as variáveis sem valor de fallback.
 
 ## Subir o ambiente local
 
 ```bash
-docker compose --env-file config/values_dev.yaml up -d --build
+docker compose --env-file config/values_dev.yaml --profile dev up -d --build
+```
+
+Ou pelos scripts em `.tools`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\.tools\compose-local.ps1 up
 ```
 
 A API responde em `http://localhost:${API_PORT}/v1`. As migrations do Flyway rodam no startup.
 
-O compose é só do ambiente local (API + PostgreSQL). Homologação e produção não usam compose:
-o deploy é feito pelo `Jenkinsfile` com `docker run`, e os valores de produção ficam em
-`config/values_prd.yaml`.
+O serviço `postgres` usa o profile `dev`, então não sobe em produção (banco externo no Coolify).
+O SQL de inicialização fica em `.tools/postgres/init` e é copiado para dentro da imagem do Postgres,
+porque um bind mount de `./config/init` não resolveria quando o compose roda a partir do container
+do Jenkins (o caminho é resolvido no host).
 
 ## Variáveis
 
 | Variável | Descrição |
 | --- | --- |
 | `API_PORT` | porta publicada e usada pela API (`SERVER_PORT`) |
-| `POSTGRES_PORT` | porta do Postgres publicada no host |
+| `API_IMAGE` | tag da imagem da API construída pelo compose |
+| `POSTGRES_HOST_PORT` | porta do Postgres publicada no host |
+| `POSTGRES_PORT` | porta interna do Postgres (container e URL da API) |
+| `POSTGRES_IMAGE` | tag da imagem do Postgres com o SQL de inicialização |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | banco criado pelo serviço `postgres` |
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | conexão usada pela API |
 | `SPRING_PROFILES_ACTIVE` | perfil Spring (`local`, `dev`, `hml`, `prd`) |
 | `CORS_ALLOWED_ORIGINS` | origens permitidas, separadas por vírgula |
 | `JWT_KEYSTORE_LOCATION`, `JWT_KEYSTORE_PASSWORD`, `JWT_KEYSTORE_ALIAS` | keystore JWT |
 
-O Postgres publica `${POSTGRES_PORT}` no host, então dá para abrir um cliente SQL em
-`localhost:${POSTGRES_PORT}` ou usar `docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB`.
+O Postgres publica `${POSTGRES_HOST_PORT}` no host, então dá para abrir um cliente SQL em
+`localhost:${POSTGRES_HOST_PORT}` ou usar `docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB`.
 
 `JWT_KEYSTORE_PASSWORD` também é usado como build arg do keystore gerado na imagem. Se o build
 não receber a senha, o `Dockerfile` gera uma senha aleatória e a lê no startup do container.
@@ -65,7 +79,7 @@ elas valem para esta máquina):
 
 | Configuração | O que faz |
 | --- | --- |
-| `postgres (dev)` | sobe o serviço `postgres` do `docker-compose.yaml` com a porta publicada no host |
+| `postgres (dev)` | sobe o serviço `postgres` do `docker-compose.yaml` com `--profile dev` e a porta publicada no host |
 | `finances-api (local)` | roda `com.finances.Application` com perfil `local`, JDK 21 e as variáveis de ambiente já preenchidas |
 | `testes (perfil test)` | roda os testes de `com.finances` com o perfil `test` apontando para o banco `finances_test` |
 
@@ -126,7 +140,19 @@ export TEST_JWT_KEYSTORE_ALIAS=finances
 
 ## CI/CD
 
-O `Jenkinsfile` builda a imagem e faz deploy com `docker run`. Credenciais usadas (Global, no Jenkins):
-`finances-db-url`, `finances-db-user`, `finances-db-password` (Secret text) e `github-token`
-(Username with password, para o `git fetch`). As origens de CORS vêm do parâmetro de build
-`CORS_ORIGINS`. O deploy de produção usa o perfil `prd`.
+O `Jenkinsfile` builda a imagem e faz deploy com `docker compose`, usando um projeto Compose por
+ambiente: `finances-api-prod` (branch `main`, só a API, banco externo do Coolify na porta 8082) e
+`finances-api-dev` (branch `developer`, API + PostgreSQL próprios nas portas 8081 e 5433).
+
+Os valores vêm de `config/values_prd.yaml` e `config/values_hml.yaml`, lidos com `readYaml` e
+convertidos em `.jenkins.env` (o `--env-file` do Compose não aceita YAML). O arquivo temporário é
+removido no `post` do pipeline.
+
+O parâmetro `ACAO_TESTE` controla o ambiente de desenvolvimento: `AUTOMATICO` compara `main` com
+`developer` e sobe/desliga conforme a divergência, `SUBIR` sobe e agenda a remoção em 4 horas, e
+`DESLIGAR` remove containers e volume (`down -v`).
+
+Credenciais usadas (Global, no Jenkins): `finances-db-url`, `finances-db-user` e
+`finances-db-password` (Secret text) para o banco de produção, e `github-token`
+(Username with password) para o `git fetch`. O banco de desenvolvimento é criado pelo próprio
+Compose, com a senha definida em `config/values_hml.yaml`.

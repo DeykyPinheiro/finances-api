@@ -8,63 +8,96 @@ pipeline {
     }
 
     parameters {
-        booleanParam(
-            name: 'SUBIR_TESTE',
-            defaultValue: false,
-            description: 'Sobe esta branch no ambiente de teste'
-        )
         choice(
-            name: 'TTL_HORAS',
-            choices: ['2', '4', '8'],
-            description: 'Tempo no ar quando subido manualmente'
-        )
-        string(
-            name: 'CORS_ORIGINS',
-            defaultValue: '',
-            description: 'Origens permitidas no CORS, separadas por virgula (ex.: https://app.exemplo.com)'
+            name: 'ACAO_TESTE',
+            choices: ['AUTOMATICO', 'SUBIR', 'DESLIGAR'],
+            description: 'Controle do ambiente de desenvolvimento'
         )
     }
 
     environment {
         PROD_BRANCH = 'main'
-        IMAGE = "finances-api:${env.BRANCH_NAME.replace('/', '-')}-${env.BUILD_NUMBER}"
+        DEV_BRANCH = 'developer'
+
+        PROD_PROJECT = 'finances-api-prod'
+        DEV_PROJECT = 'finances-api-dev'
+
+        PROD_PORT = '8082'
+        DEV_PORT = '8081'
+        DEV_DB_PORT = '5433'
     }
 
     stages {
-        stage('Build') {
+        stage('Validar branch') {
             steps {
-                sh 'docker build -t "$IMAGE" .'
+                script {
+                    if (!(env.BRANCH_NAME in ['main', 'developer'])) {
+                        error("Branch não autorizada: ${env.BRANCH_NAME}")
+                    }
+                }
             }
         }
 
         stage('Deploy produção') {
             when {
-                expression {
-                    env.BRANCH_NAME == env.PROD_BRANCH
-                }
+                branch 'main'
             }
             steps {
-                deploy('prd', '8082')
+                script {
+                    deployProduction()
+                }
             }
         }
 
-        stage('Ambiente de teste') {
+        stage('Controlar desenvolvimento') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'developer'
+                }
+            }
             steps {
                 script {
-                    boolean isDev = env.BRANCH_NAME == 'developer'
-                    boolean isProd = env.BRANCH_NAME == env.PROD_BRANCH
-                    boolean diverged = (isDev || isProd) && developerDiverged()
+                    boolean diverged = developerDiverged()
 
-                    if (isDev && diverged) {
-                        deployTest()
-                    } else if (params.SUBIR_TESTE && !isProd) {
-                        deployTest()
-                        scheduleShutdown(params.TTL_HORAS as int)
-                    } else if ((isDev || isProd) && !diverged && !manualRunning()) {
-                        sh 'docker rm -f finances-api-test || true'
+                    if (env.BRANCH_NAME == 'main') {
+                        if (diverged) {
+                            echo 'As branches são diferentes. Solicitando atualização do ambiente developer.'
+                            triggerDeveloperBuild()
+                        } else {
+                            echo 'As branches estão iguais. Desligando o ambiente de desenvolvimento.'
+                            stopDevelopment()
+                        }
+                    }
+
+                    if (env.BRANCH_NAME == 'developer') {
+                        switch (params.ACAO_TESTE) {
+                            case 'DESLIGAR':
+                                stopDevelopment()
+                                break
+
+                            case 'SUBIR':
+                                deployDevelopment()
+                                scheduleShutdown()
+                                break
+
+                            case 'AUTOMATICO':
+                                if (diverged) {
+                                    deployDevelopment()
+                                } else {
+                                    stopDevelopment()
+                                }
+                                break
+                        }
                     }
                 }
             }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f .jenkins.env || true'
         }
     }
 }
@@ -78,85 +111,151 @@ def developerDiverged() {
     ]) {
         sh '''
             git fetch --no-tags origin \
-                "+refs/heads/$PROD_BRANCH:refs/remotes/origin/$PROD_BRANCH" \
-                "+refs/heads/developer:refs/remotes/origin/developer"
+              "+refs/heads/main:refs/remotes/origin/main" \
+              "+refs/heads/developer:refs/remotes/origin/developer"
         '''
     }
 
-    int status = sh(
-        returnStatus: true,
-        script: 'git diff --quiet "origin/$PROD_BRANCH" origin/developer'
+    String mainCommit = sh(
+        script: 'git rev-parse origin/main',
+        returnStdout: true
+    ).trim()
+
+    String devCommit = sh(
+        script: 'git rev-parse origin/developer',
+        returnStdout: true
+    ).trim()
+
+    return mainCommit != devCommit
+}
+
+def triggerDeveloperBuild() {
+    String parentJob = env.JOB_NAME.substring(
+        0,
+        env.JOB_NAME.lastIndexOf('/')
     )
 
-    if (status > 1) {
-        error('Falha ao comparar as branches')
-    }
-
-    return status == 1
+    build(
+        job: "${parentJob}/developer",
+        wait: false
+    )
 }
 
-def deployTest() {
-    sh 'docker rm -f finances-api-test-ttl || true'
-    deploy('test', '8081')
-}
+def deployProduction() {
+    def config = readYaml file: 'config/values_prd.yaml'
 
-def scheduleShutdown(int hours) {
-    withEnv(["SECONDS_UP=${hours * 3600}"]) {
+    withCredentials([
+        string(credentialsId: 'finances-db-url', variable: 'DB_URL_SECRET'),
+        string(credentialsId: 'finances-db-user', variable: 'DB_USER_SECRET'),
+        string(credentialsId: 'finances-db-password', variable: 'DB_PASSWORD_SECRET')
+    ]) {
+        config.API_PORT = env.PROD_PORT
+        config.API_IMAGE = "finances-api:prod-${env.BUILD_NUMBER}"
+        config.DB_URL = env.DB_URL_SECRET
+        config.DB_USER = env.DB_USER_SECRET
+        config.DB_PASSWORD = env.DB_PASSWORD_SECRET
+
+        writeComposeEnv(config)
+
         sh '''
-            docker run -d --rm --name finances-api-test-ttl \
-                -v /var/run/docker.sock:/var/run/docker.sock \
-                docker:27-cli \
-                sh -c "sleep $SECONDS_UP && docker rm -f finances-api-test"
+            docker compose \
+              --env-file .jenkins.env \
+              -p finances-api-prod \
+              up -d --build api
         '''
     }
 }
 
-def manualRunning() {
-    return sh(
-        returnStatus: true,
-        script: 'docker inspect finances-api-test-ttl > /dev/null 2>&1'
-    ) == 0
+def deployDevelopment() {
+    def config = readYaml file: 'config/values_hml.yaml'
+
+    config.API_PORT = env.DEV_PORT
+    config.POSTGRES_HOST_PORT = env.DEV_DB_PORT
+    config.API_IMAGE = "finances-api:dev-${env.BUILD_NUMBER}"
+
+    stopTtl()
+
+    writeComposeEnv(config)
+
+    sh '''
+        docker compose \
+          --env-file .jenkins.env \
+          -p finances-api-dev \
+          --profile dev \
+          up -d --build postgres
+
+        docker compose \
+          --env-file .jenkins.env \
+          -p finances-api-dev \
+          --profile dev \
+          up -d --build api
+    '''
 }
 
-def deploy(String profile, String port) {
+def stopDevelopment() {
+    stopTtl()
 
-    // Credenciais cadastradas no Jenkins (Global): finances-db-url, finances-db-user,
-    // finances-db-password e github-token. Nao existem credenciais separadas para o
-    // ambiente de teste, entao os dois ambientes usam o mesmo banco.
-    withCredentials([
-        string(
-            credentialsId: 'finances-db-url',
-            variable: 'DB_URL'
-        ),
-        string(
-            credentialsId: 'finances-db-user',
-            variable: 'DB_USER'
-        ),
-        string(
-            credentialsId: 'finances-db-password',
-            variable: 'DB_PASSWORD'
-        )
-    ]) {
-        withEnv([
-            "PROFILE=${profile}",
-            "PORT=${port}",
-            "CORS_ALLOWED_ORIGINS=${params.CORS_ORIGINS}"
-        ]) {
-            sh '''
-                docker rm -f "finances-api-$PROFILE" || true
+    def config = readYaml file: 'config/values_hml.yaml'
 
-                docker run -d \
-                    --name "finances-api-$PROFILE" \
-                    --restart unless-stopped \
-                    -p "$PORT:$PORT" \
-                    -e SERVER_PORT="$PORT" \
-                    -e SPRING_PROFILES_ACTIVE="$PROFILE" \
-                    -e DB_URL \
-                    -e DB_USER \
-                    -e DB_PASSWORD \
-                    -e CORS_ALLOWED_ORIGINS \
-                    "$IMAGE"
-            '''
+    config.API_PORT = env.DEV_PORT
+    config.POSTGRES_HOST_PORT = env.DEV_DB_PORT
+    config.API_IMAGE = 'finances-api:dev-cleanup'
+
+    writeComposeEnv(config)
+
+    sh '''
+        docker compose \
+          --env-file .jenkins.env \
+          -p finances-api-dev \
+          down -v --remove-orphans
+    '''
+}
+
+def scheduleShutdown() {
+    stopTtl()
+
+    sh '''
+        docker run -d \
+          --name finances-api-dev-ttl \
+          -v /var/run/docker.sock:/var/run/docker.sock \
+          docker:27-cli \
+          sh -c '
+            sleep 14400
+
+            docker ps -aq \
+              --filter label=com.docker.compose.project=finances-api-dev \
+              | xargs -r docker rm -f
+
+            docker volume ls -q \
+              --filter label=com.docker.compose.project=finances-api-dev \
+              | xargs -r docker volume rm
+          '
+    '''
+
+    echo 'Ambiente de desenvolvimento programado para desligar em 4 horas.'
+}
+
+def stopTtl() {
+    sh 'docker rm -f finances-api-dev-ttl || true'
+}
+
+def writeComposeEnv(Map config) {
+    String content = config.collect { key, value ->
+        if (value == null) {
+            return null
         }
-    }
+
+        String escaped = value.toString()
+            .replace('\\', '\\\\')
+            .replace('"', '\\"')
+            .replace('$', '\\$')
+            .replace('\n', '\\n')
+
+        return "${key}=\"${escaped}\""
+    }.findAll { it != null }.join('\n')
+
+    writeFile(
+        file: '.jenkins.env',
+        text: content + '\n'
+    )
 }
