@@ -7,6 +7,13 @@ pipeline {
         timeout(time: 20, unit: 'MINUTES')
     }
 
+    // Build automatico: a cada push o pollSCM detecta a mudanca e roda o pipeline.
+    // main  -> sempre faz o deploy de producao.
+    // developer -> usa ACAO_TESTE=AUTOMATICO (padrao): sobe se divergir da main, derruba se igual.
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
     parameters {
         choice(
             name: 'ACAO_TESTE',
