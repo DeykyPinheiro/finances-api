@@ -62,7 +62,9 @@ public class ResourceServerConfig {
         corsConfiguration.setAllowCredentials(true);
         corsConfiguration.setAllowedHeaders(List.of("*"));
         corsConfiguration.setMaxAge(3600L);
-        corsConfiguration.setAllowedOrigins(Arrays.asList(allowedOrigins));
+        // allowedOriginPatterns aceita "*" mesmo com allowCredentials(true);
+        // setAllowedOrigins rejeitaria o curinga nesse caso.
+        corsConfiguration.setAllowedOriginPatterns(Arrays.asList(allowedOrigins));
         corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

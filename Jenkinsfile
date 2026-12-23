@@ -157,6 +157,8 @@ def deployProduction() {
 
         writeComposeEnv(config)
 
+        cleanLegacyContainers()
+
         sh '''
             docker compose \
               --env-file .jenkins.env \
@@ -176,6 +178,8 @@ def deployDevelopment() {
     stopTtl()
 
     writeComposeEnv(config)
+
+    cleanLegacyContainers()
 
     sh '''
         docker compose \
@@ -237,6 +241,12 @@ def scheduleShutdown() {
 
 def stopTtl() {
     sh 'docker rm -f finances-api-dev-ttl || true'
+}
+
+// Remove containers criados pelo modelo antigo (docker run), que seguravam as portas
+// 8081/8082 e faziam o compose falhar com "port is already allocated".
+def cleanLegacyContainers() {
+    sh 'docker rm -f finances-api-prod finances-api-test || true'
 }
 
 def writeComposeEnv(Map config) {
