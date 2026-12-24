@@ -6,10 +6,10 @@ import com.finances.domain.dto.user.UserSaveDto;
 import com.finances.domain.dto.user.UserUpdateDto;
 import com.finances.domain.service.UserService;
 import jakarta.validation.Valid;
+import java.net.URI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,9 +28,7 @@ public class UserController {
   @PostMapping
   public ResponseEntity<UserDto> save(@RequestBody @Valid UserSaveDto userDto) {
     UserDto user = userService.save(userDto);
-    HttpHeaders headers = new HttpHeaders();
-    headers.add("Location", "/users/" + user.id());
-    return new ResponseEntity(user, HttpStatus.CREATED);
+    return ResponseEntity.created(URI.create("/users/" + user.id())).body(user);
   }
 
   @GetMapping

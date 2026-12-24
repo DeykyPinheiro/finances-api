@@ -51,7 +51,9 @@ public class SecurityFilter extends OncePerRequestFilter {
   private String recoverToken(HttpServletRequest request) {
     String authHeader = request.getHeader("Authorization");
 
-    if (authHeader == null) return null;
+    if (authHeader == null) {
+      return null;
+    }
     return authHeader.replace("Bearer ", "");
   }
 }

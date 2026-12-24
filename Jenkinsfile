@@ -8,7 +8,7 @@ pipeline {
     }
 
     // Build automatico: a cada push o pollSCM detecta a mudanca e roda o pipeline.
-    // main  -> sempre faz o deploy de producao.
+    // main -> sempre faz o deploy de producao.
     // developer -> usa ACAO_TESTE=AUTOMATICO (padrao): sobe se divergir da main, derruba se igual.
     triggers {
         pollSCM('* * * * *')
@@ -45,12 +45,42 @@ pipeline {
             }
         }
 
-        // Verifica a formatacao antes de qualquer deploy.
-        stage('Qualidade de código') {
+        stage('Spotless - Formatação') {
             steps {
                 echo 'Verificando formatacao Java com Spotless...'
-
                 sh './mvnw -B -ntp spotless:check'
+            }
+        }
+
+        stage('PMD - Relatório') {
+            steps {
+                echo 'Gerando relatorio de analise estatica com PMD...'
+                sh './mvnw -B -ntp pmd:pmd'
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'target/reports/pmd.html,target/pmd.xml',
+                        allowEmptyArchive: true
+                    )
+
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'target/reports',
+                        reportFiles: 'pmd.html',
+                        reportName: 'Relatorio PMD'
+                    ])
+                }
+            }
+        }
+
+        stage('PMD - Verificar violações') {
+            steps {
+                echo 'Verificando violacoes encontradas pelo PMD...'
+                sh './mvnw -B -ntp pmd:check'
             }
         }
 
@@ -259,8 +289,8 @@ def stopTtl() {
     sh 'docker rm -f finances-api-dev-ttl || true'
 }
 
-// Remove containers criados pelo modelo antigo (docker run), que seguravam as portas
-// 8081/8082 e faziam o compose falhar com "port is already allocated".
+// Remove containers criados pelo modelo antigo (docker run),
+// que seguravam as portas 8081/8082 e faziam o compose falhar.
 def cleanLegacyContainers() {
     sh 'docker rm -f finances-api-prod finances-api-test || true'
 }
@@ -275,7 +305,7 @@ def writeComposeEnv(Map config) {
             .replace('\\', '\\\\')
             .replace('"', '\\"')
             .replace('$', '\\$')
-            .replace('\n', '\\n')
+            .replace('\n', '\\\n')
 
         return "${key}=\"${escaped}\""
     }.findAll { it != null }.join('\n')

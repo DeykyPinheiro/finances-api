@@ -40,7 +40,7 @@ public class TokenService {
       return new TokenDto(jwt, "Bearer", new Date().toInstant().plus(Duration.ofMinutes(1440)));
     } catch (Exception exception) {
 
-      throw new RuntimeException("teste");
+      throw new RuntimeException("teste", exception);
     }
   }
 
@@ -54,7 +54,7 @@ public class TokenService {
           .verify(token)
           .getSubject();
     } catch (JWTVerificationException exception) {
-      throw new RuntimeException("Invalido ou Expirado");
+      throw new RuntimeException("Invalido ou Expirado", exception);
     }
   }
 }

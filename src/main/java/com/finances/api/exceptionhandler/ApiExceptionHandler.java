@@ -40,13 +40,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   public ResponseEntity<?> handleEntidadeEmUsoException(
       EntityNotFoundException ex, WebRequest request) {
 
-    HttpHeaders header = new HttpHeaders();
     HttpStatus httpStatus = HttpStatus.NOT_FOUND;
     String details = ex.getMessage();
     Problem problem =
         createProblemBuilder(httpStatus, ProblemType.RESOURCE_NOT_FOUND, details).build();
 
-    return handleExceptionInternal(ex, problem, header, httpStatus, request);
+    return handleExceptionInternal(ex, problem, new HttpHeaders(), httpStatus, request);
   }
 
   @Override
@@ -59,6 +58,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ex, ex.getBindingResult(), headers, HttpStatus.valueOf(status.value()), request);
   }
 
+  @SuppressWarnings("PMD.LooseCoupling")
   private ResponseEntity<Object> handleValidationInternal(
       Exception ex,
       BindingResult bindingResult,

@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -78,7 +79,7 @@ public class User implements UserDetails {
   //    implements groups and permissions
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
-    return null;
+    return List.of();
   }
 
   @Override

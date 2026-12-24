@@ -47,8 +47,7 @@ public class UserService {
 
   public Page<UserListDto> list(Pageable pageable) {
     Page<User> page = userRepository.findAll(pageable);
-    Page<UserListDto> pageUserListDto = page.map(user -> new UserListDto(user));
-    return pageUserListDto;
+    return page.map(user -> new UserListDto(user));
   }
 
   public UserDto findById(@NotNull long userId) {

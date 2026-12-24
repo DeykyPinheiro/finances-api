@@ -166,3 +166,8 @@ Compose, com a senha definida em `config/values_hml.yaml`.
 agente de ia vai organizar depois
 mvn spotless:apply
 ./mvnw.cmd spotless:check
+
+
+./mvnw pmd:check
+./mvnw pmd:pmd
+target/site/pmd.html

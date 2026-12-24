@@ -14,7 +14,6 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.SneakyThrows;
@@ -36,24 +35,20 @@ public class JwtKeyStoreService {
   public Map<String, Object> publicKey() {
     try {
 
-      Map<String, Object> jwkMap = new HashMap<>();
-
       KeyStore keyStore = KeyStore.getInstance("JKS");
       keyStore.load(
           keyProperties.getJksLocation().getInputStream(),
           keyProperties.getPassword().toCharArray());
 
       Certificate certificate = keyStore.getCertificate(keyProperties.getKeypairAlias());
-      //            List<Base64> x5c = createX5c(certificate);
 
       X509EncodedKeySpec x509KeySpec = new X509EncodedKeySpec(certificate.getEncoded());
       Base64 x5c = Base64.encode(x509KeySpec.getEncoded());
 
       List<Base64> listX5c = new ArrayList<>();
-      List<String> conteudo = new ArrayList<>();
       listX5c.add(x5c);
 
-      conteudo = listX5c.stream().map((base) -> base.toString()).toList();
+      List<String> conteudo = listX5c.stream().map(Base64::toString).toList();
 
       JWK jwk =
           new RSAKey.Builder((RSAPublicKey) certificate.getPublicKey())
@@ -63,36 +58,12 @@ public class JwtKeyStoreService {
               .x509CertChain(listX5c)
               .build();
 
-      jwkMap = jwk.toJSONObject();
-
-      var keys = jwk.getX509CertChain();
+      Map<String, Object> jwkMap = jwk.toJSONObject();
 
       jwkMap.put("x5c", conteudo);
       jwkMap.put("x5t#S512", calculateThumbprint((RSAPublicKey) certificate.getPublicKey()));
 
-      //            System.out.println("jwkMap: " + keys.toJSONString());
       return jwkMap;
-
-    } catch (RuntimeException
-        | KeyStoreException
-        | IOException
-        | NoSuchAlgorithmException
-        | CertificateException e) {
-      throw new RuntimeException(e);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private List<Base64> createX5c(Certificate certificate) {
-    try {
-      List<Base64> x5c = new ArrayList<>();
-
-      byte[] certificateBytes = certificate.getEncoded();
-      Base64 certificateBase64 = Base64.encode(certificateBytes);
-      x5c.add(certificateBase64);
-
-      return x5c;
 
     } catch (Exception e) {
       throw new RuntimeException(e);
@@ -102,7 +73,7 @@ public class JwtKeyStoreService {
   private static String calculateThumbprint(PublicKey publicKey) throws Exception {
     byte[] publicKeyBytes = publicKey.getEncoded();
 
-    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-512");
+    MessageDigest md = MessageDigest.getInstance("SHA-512");
     byte[] thumbprintBytes = md.digest(publicKeyBytes);
 
     StringBuilder thumbprint = new StringBuilder();
@@ -123,15 +94,11 @@ public class JwtKeyStoreService {
   public RSAPrivateKey getPrivateKey() {
     try {
       return (RSAPrivateKey) getKeyPair().getPrivate();
-    } catch (UnrecoverableKeyException e) {
-      throw new RuntimeException(e);
-    } catch (KeyStoreException e) {
-      throw new RuntimeException(e);
-    } catch (NoSuchAlgorithmException e) {
-      throw new RuntimeException(e);
-    } catch (IOException e) {
-      throw new RuntimeException(e);
-    } catch (CertificateException e) {
+    } catch (UnrecoverableKeyException
+        | KeyStoreException
+        | NoSuchAlgorithmException
+        | IOException
+        | CertificateException e) {
       throw new RuntimeException(e);
     }
   }
