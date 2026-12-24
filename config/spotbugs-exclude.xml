@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!--
+        EI_EXPOSE_REP2 em colaboradores injetados pelo Spring.
+        Copiar o bean não isola estado: a instância é compartilhada de propósito.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Or>
+            <Class name="com.finances.api.controller.UserController"/>
+            <Class name="com.finances.api.controller.AuthController"/>
+            <Class name="com.finances.common.secutiry.resourceserver.ResourceServerConfig"/>
+            <Class name="com.finances.common.secutiry.resourceserver.SecurityFilter"/>
+            <Class name="com.finances.domain.service.UserService"/>
+            <Class name="com.finances.domain.service.JwtKeyStoreService"/>
+            <Class name="com.finances.domain.service.TokenService"/>
+            <Class name="com.finances.domain.service.AuthService"/>
+        </Or>
+    </Match>
+</FindBugsFilter>

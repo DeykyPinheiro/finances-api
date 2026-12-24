@@ -10,7 +10,6 @@ import java.net.URI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,23 +32,23 @@ public class UserController {
 
   @GetMapping
   public ResponseEntity<Page<UserListDto>> list(Pageable pageable) {
-    return new ResponseEntity(userService.list(pageable), HttpStatus.OK);
+    return ResponseEntity.ok(userService.list(pageable));
   }
 
   @GetMapping("/{userId}")
   public ResponseEntity<UserDto> findById(@PathVariable Long userId) {
-    return new ResponseEntity(userService.findById(userId), HttpStatus.OK);
+    return ResponseEntity.ok(userService.findById(userId));
   }
 
   @DeleteMapping("/{userId}")
-  public ResponseEntity<?> delete(@PathVariable Long userId) {
+  public ResponseEntity<Void> delete(@PathVariable Long userId) {
     userService.delete(userId);
-    return new ResponseEntity(HttpStatus.NO_CONTENT);
+    return ResponseEntity.noContent().build();
   }
 
   @PutMapping("/{userId}")
   public ResponseEntity<UserDto> update(
       @PathVariable Long userId, @RequestBody @Valid UserUpdateDto userDto) {
-    return new ResponseEntity(userService.update(userId, userDto), HttpStatus.OK);
+    return ResponseEntity.ok(userService.update(userId, userDto));
   }
 }

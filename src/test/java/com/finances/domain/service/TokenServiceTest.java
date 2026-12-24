@@ -6,6 +6,7 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.finances.domain.dto.token.TokenDto;
 import com.finances.domain.model.User;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
@@ -37,9 +38,9 @@ class TokenServiceTest {
   }
 
   User user() {
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     Set<GrantedAuthority> authorityList = new HashSet<>();
-    User user = new User(1l, "deyky", "teste@teste.com", date);
+    User user = new User(1L, "deyky", "teste@teste.com", date);
     return user;
   }
 

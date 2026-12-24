@@ -7,6 +7,7 @@ import com.finances.domain.dto.user.UserUpdateDto;
 import com.finances.domain.exception.UserNotFoundException;
 import com.finances.domain.model.User;
 import com.finances.domain.repository.UserRepository;
+import java.time.LocalDate;
 import java.util.*;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class UserServiceTest {
   @Test
   void shouldReturnUserDto_WhenSaveCorrectly() {
     Long userId = 1L;
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     User userSaveRepositoryDto = new User(userId, "Deyky", "123456", "teste@teste.com", date);
     UserDto userExpectedServiceDto = new UserDto(userId, "Deyky", "teste@teste.com", date);
     Mockito.when(userRepository.save(Mockito.any(User.class))).thenReturn(userSaveRepositoryDto);
@@ -56,7 +57,7 @@ class UserServiceTest {
 
   @Test
   void shouldReturnNullPointerException_WhenCreateUserWithoutPassword() {
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     UserSaveDto userSaveServicedto = new UserSaveDto("Deyky", "", "teste@teste.com", date);
 
     NullPointerException error =
@@ -71,7 +72,7 @@ class UserServiceTest {
 
   @Test
   void shouldReturnNullPointerException_WhenCreateUserWithoutName() {
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     UserSaveDto userSaveServicedto = new UserSaveDto("", "123456", "teste@teste.com", date);
 
     NullPointerException error =
@@ -86,7 +87,7 @@ class UserServiceTest {
 
   @Test
   void shouldReturnNullPointerException_WhenCreateUserWithoutEmail() {
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     UserSaveDto userSaveServicedto = new UserSaveDto("deyky", "123456", "", date);
 
     NullPointerException error =
@@ -101,7 +102,7 @@ class UserServiceTest {
 
   @Test
   void shouldReturnNullPointerException_WhenCreateUserWithInvalidEmail() {
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     UserSaveDto userSaveServicedto = new UserSaveDto("deyky", "123456", "testeteste.com", date);
 
     NullPointerException error =
@@ -131,7 +132,7 @@ class UserServiceTest {
   @Test
   void shouldReturnListUserDto_WhenListCorrectly() {
     Long userId = 1L;
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     User user = new User(userId, "Deyky", "123456", "teste@teste.com", date);
     Pageable pageable = PageRequest.of(0, 20);
     Page<User> pageUsers = new PageImpl<>(List.of(user));
@@ -146,7 +147,7 @@ class UserServiceTest {
   @Test
   void shouldReturnUserDto_WhenFindByUserWithValidId() {
     Long userId = 1L;
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     User user = new User(userId, "Deyky", "123456", "teste@teste.com", date);
     UserDto userExpected = new UserDto(userId, "Deyky", "teste@teste.com", date);
     Mockito.when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -159,7 +160,7 @@ class UserServiceTest {
   @Test
   void shouldReturnUserNotFound_WhenFindByUserWithInvalidId() {
     Long userId = 1L;
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     User user = new User(userId, "Deyky", "123456", "teste@teste.com", date);
     Mockito.when(userRepository.findById(userId)).thenThrow(new UserNotFoundException(userId));
 
@@ -203,7 +204,7 @@ class UserServiceTest {
   //    @Test
   //    void shouldReturnUserDto_WhenUpdateCorrectly() {
   //        Long userId = 1L;
-  //        Date date = new Date();
+  //        LocalDate date = LocalDate.now();
   //
   //        User user = new User(userId, "Deyky", "123456", "deyky@teste.com", date);
   //        UserUpdateDto userUpdateDto = new UserUpdateDto("janbrolhando",
@@ -227,7 +228,7 @@ class UserServiceTest {
   void shouldReturnUserDto_WhenUpdateCorrectly() {
     //        cenario
     final long userId = 1L;
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
 
     User user = new User(userId, "Deyky", "123456", "deyky@teste.com", date);
     UserUpdateDto userUpdateDto = new UserUpdateDto("janbrolhando", "janbrolhando@teste.com", date);
@@ -262,7 +263,7 @@ class UserServiceTest {
   @Test
   void shouldReturnUserError_WhenUpdateWithInvalidId() {
     Long userId = 1L;
-    Date date = new Date();
+    LocalDate date = LocalDate.now();
     UserUpdateDto userUpdateDto = new UserUpdateDto("janbrolhando", "janbrolhando@teste.com", date);
     Mockito.when(userRepository.findById(userId)).thenThrow(new UserNotFoundException(userId));
 

@@ -4,6 +4,7 @@ import com.finances.domain.exception.EntityNotFoundException;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -74,8 +75,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         bindingResult.getAllErrors().stream()
             .map(
                 objectError -> {
+                  MessageSource messageSource = getMessageSource();
                   String message =
-                      getMessageSource().getMessage(objectError, LocaleContextHolder.getLocale());
+                      messageSource == null
+                          ? objectError.getDefaultMessage()
+                          : messageSource.getMessage(objectError, LocaleContextHolder.getLocale());
 
                   String name = objectError.getObjectName();
 

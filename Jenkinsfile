@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -81,6 +80,29 @@ pipeline {
             steps {
                 echo 'Verificando violacoes encontradas pelo PMD...'
                 sh './mvnw -B -ntp pmd:check'
+            }
+        }
+
+        stage('SpotBugs - Relatório') {
+            steps {
+                echo 'Executando analise estatica de bytecode com SpotBugs...'
+                sh './mvnw -B -ntp spotbugs:spotbugs'
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'target/spotbugsXml.xml',
+                        allowEmptyArchive: true
+                    )
+                }
+            }
+        }
+
+        stage('SpotBugs - Verificar violações') {
+            steps {
+                echo 'Verificando bugs encontrados pelo SpotBugs...'
+                sh './mvnw -B -ntp spotbugs:check'
             }
         }
 

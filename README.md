@@ -162,12 +162,18 @@ Credenciais usadas (Global, no Jenkins): `finances-db-url`, `finances-db-user` e
 (Username with password) para o `git fetch`. O banco de desenvolvimento é criado pelo próprio
 Compose, com a senha definida em `config/values_hml.yaml`.
 
+## Qualidade
 
-agente de ia vai organizar depois
-mvn spotless:apply
-./mvnw.cmd spotless:check
+O `verify` já roda Spotless, PMD e SpotBugs. Para corrigir formatação e gerar os relatórios à parte:
 
-
+```bash
+./mvnw spotless:apply
+./mvnw spotless:check
 ./mvnw pmd:check
 ./mvnw pmd:pmd
-target/site/pmd.html
+./mvnw clean compile spotbugs:spotbugs
+./mvnw clean verify
+```
+
+Relatórios: `target/site/pmd.html` e `target/spotbugsXml.xml`.
+O filtro `config/spotbugs-exclude.xml` ignora `EI_EXPOSE_REP2` só em colaboradores injetados pelo Spring.
