@@ -149,7 +149,7 @@
                                 <param>com.finances.*</param>
                             </targetTests>
 
-                            <threads>4</threads>
+                            <threads>2</threads>
 
                             <outputFormats>
                                 <outputFormat>HTML</outputFormat>
