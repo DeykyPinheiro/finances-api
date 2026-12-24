@@ -84,6 +84,48 @@ pipeline {
             }
         }
 
+        stage('PIT - Mutation Testing') {
+            when {
+                branch 'developer'
+            }
+
+            steps {
+                echo 'Executando testes de mutacao com PIT...'
+
+                sh './mvnw -B -ntp -Ppitest test-compile org.pitest:pitest-maven:mutationCoverage'
+
+                sh '''
+                    test -f target/pit-reports/index.html || {
+                        echo "ERRO: Relatorio HTML do PIT nao foi gerado."
+                        exit 1
+                    }
+
+                    test -f target/pit-reports/mutations.xml || {
+                        echo "ERRO: Relatorio XML do PIT nao foi gerado."
+                        exit 1
+                    }
+                '''
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'target/pit-reports/**',
+                        allowEmptyArchive: true
+                    )
+
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'target/pit-reports',
+                        reportFiles: 'index.html',
+                        reportName: 'Relatorio PIT - Mutation Testing'
+                    ])
+                }
+            }
+        }
+
         stage('PMD - Relatório') {
             steps {
                 echo 'Gerando relatorio de analise estatica com PMD...'
