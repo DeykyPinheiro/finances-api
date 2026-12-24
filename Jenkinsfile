@@ -3,7 +3,7 @@ pipeline {
 
     options {
         disableConcurrentBuilds()
-        timeout(time: 20, unit: 'MINUTES')
+        timeout(time: 30, unit: 'MINUTES')
     }
 
     // Build automatico: a cada push o pollSCM detecta a mudanca e roda o pipeline.
@@ -106,10 +106,53 @@ pipeline {
             }
         }
 
+        stage('SonarQube - Análise de qualidade') {
+            when {
+                branch 'developer'
+            }
+
+            steps {
+                echo 'Executando analise de qualidade com SonarQube...'
+
+                withSonarQubeEnv('SonarQube') {
+                    sh """
+                        ./mvnw -B -ntp \
+                          -DskipTests \
+                          compile \
+                          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                          -Dsonar.projectKey=finances-api
+                    """
+                }
+            }
+        }
+
+        stage('SonarQube - Quality Gate') {
+            when {
+                branch 'developer'
+            }
+
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    script {
+                        def qualityGate = waitForQualityGate()
+
+                        if (qualityGate.status != 'OK') {
+                            error(
+                                "Quality Gate reprovado: ${qualityGate.status}"
+                            )
+                        }
+
+                        echo 'Quality Gate aprovado pelo SonarQube.'
+                    }
+                }
+            }
+        }
+
         stage('Deploy produção') {
             when {
                 branch 'main'
             }
+
             steps {
                 script {
                     deployProduction()
@@ -124,6 +167,7 @@ pipeline {
                     branch 'developer'
                 }
             }
+
             steps {
                 script {
                     boolean diverged = developerDiverged()

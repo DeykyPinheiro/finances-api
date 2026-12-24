@@ -173,6 +173,13 @@ O `verify` já roda Spotless, PMD e SpotBugs. Para corrigir formatação e gerar
 ./mvnw pmd:pmd
 ./mvnw clean compile spotbugs:spotbugs
 ./mvnw clean verify
+
+
+export SONAR_TOKEN='SEU_TOKEN_NOVO'
+./mvnw clean verify sonar:sonar \
+  -Dsonar.host.url=URL DO SONAR \
+  -Dsonar.token="$SONAR_TOKEN"
+  
 ```
 
 Relatórios: `target/site/pmd.html` e `target/spotbugsXml.xml`.
