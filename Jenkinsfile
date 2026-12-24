@@ -45,6 +45,15 @@ pipeline {
             }
         }
 
+        // Verifica a formatacao antes de qualquer deploy.
+        stage('Qualidade de código') {
+            steps {
+                echo 'Verificando formatacao Java com Spotless...'
+
+                sh './mvnw -B -ntp spotless:check'
+            }
+        }
+
         stage('Deploy produção') {
             when {
                 branch 'main'

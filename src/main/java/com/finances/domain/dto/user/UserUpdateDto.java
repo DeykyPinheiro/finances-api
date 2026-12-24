@@ -1,19 +1,6 @@
 package com.finances.domain.dto.user;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import java.util.Date;
 import org.springframework.format.annotation.DateTimeFormat;
 
-import java.util.Date;
-
-public record UserUpdateDto(
-
-        String name,
-
-        String email,
-
-        @DateTimeFormat
-        Date birthDate
-) {
-}
+public record UserUpdateDto(String name, String email, @DateTimeFormat Date birthDate) {}

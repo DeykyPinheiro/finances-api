@@ -1,8 +1,7 @@
 package com.finances.domain.enumerated;
 
 public enum TransactionType {
+  INPUT,
 
-    INPUT,
-
-    OUT
+  OUT
 }

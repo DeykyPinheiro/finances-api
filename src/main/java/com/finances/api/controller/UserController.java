@@ -18,40 +18,40 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/users")
 public class UserController {
 
-    private UserService userService;
+  private UserService userService;
 
-    @Autowired
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
+  @Autowired
+  public UserController(UserService userService) {
+    this.userService = userService;
+  }
 
-    @PostMapping
-    public ResponseEntity<UserDto> save(@RequestBody @Valid UserSaveDto userDto) {
-        UserDto user = userService.save(userDto);
-        HttpHeaders headers = new HttpHeaders();
-        headers.add("Location", "/users/" + user.id());
-        return new ResponseEntity(user, HttpStatus.CREATED);
-    }
+  @PostMapping
+  public ResponseEntity<UserDto> save(@RequestBody @Valid UserSaveDto userDto) {
+    UserDto user = userService.save(userDto);
+    HttpHeaders headers = new HttpHeaders();
+    headers.add("Location", "/users/" + user.id());
+    return new ResponseEntity(user, HttpStatus.CREATED);
+  }
 
-    @GetMapping
-    public ResponseEntity<Page<UserListDto>> list(Pageable pageable) {
-        return new ResponseEntity(userService.list(pageable), HttpStatus.OK);
-    }
+  @GetMapping
+  public ResponseEntity<Page<UserListDto>> list(Pageable pageable) {
+    return new ResponseEntity(userService.list(pageable), HttpStatus.OK);
+  }
 
-    @GetMapping("/{userId}")
-    public ResponseEntity<UserDto> findById(@PathVariable Long userId) {
-        return new ResponseEntity(userService.findById(userId), HttpStatus.OK);
-    }
+  @GetMapping("/{userId}")
+  public ResponseEntity<UserDto> findById(@PathVariable Long userId) {
+    return new ResponseEntity(userService.findById(userId), HttpStatus.OK);
+  }
 
-    @DeleteMapping("/{userId}")
-    public ResponseEntity<?> delete(@PathVariable Long userId) {
-        userService.delete(userId);
-        return new ResponseEntity(HttpStatus.NO_CONTENT);
-    }
+  @DeleteMapping("/{userId}")
+  public ResponseEntity<?> delete(@PathVariable Long userId) {
+    userService.delete(userId);
+    return new ResponseEntity(HttpStatus.NO_CONTENT);
+  }
 
-    @PutMapping("/{userId}")
-    public ResponseEntity<UserDto> update(@PathVariable Long userId, @RequestBody @Valid UserUpdateDto userDto) {
-        return new ResponseEntity(userService.update(userId, userDto), HttpStatus.OK);
-    }
+  @PutMapping("/{userId}")
+  public ResponseEntity<UserDto> update(
+      @PathVariable Long userId, @RequestBody @Valid UserUpdateDto userDto) {
+    return new ResponseEntity(userService.update(userId, userDto), HttpStatus.OK);
+  }
 }
-

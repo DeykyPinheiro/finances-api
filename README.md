@@ -161,3 +161,8 @@ Credenciais usadas (Global, no Jenkins): `finances-db-url`, `finances-db-user` e
 `finances-db-password` (Secret text) para o banco de produção, e `github-token`
 (Username with password) para o `git fetch`. O banco de desenvolvimento é criado pelo próprio
 Compose, com a senha definida em `config/values_hml.yaml`.
+
+
+agente de ia vai organizar depois
+mvn spotless:apply
+./mvnw.cmd spotless:check

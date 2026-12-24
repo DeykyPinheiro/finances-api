@@ -1,54 +1,55 @@
 // TODO problems with post/put/delete method all works in test and production
-//package com.finances.api.controller;
+// package com.finances.api.controller;
 //
-//import com.fasterxml.jackson.databind.ObjectMapper;
-//import com.finances.api.controller.UserController;
-//import com.finances.domain.dto.user.UserDto;
-//import com.finances.domain.dto.user.UserListDto;
-//import com.finances.domain.dto.user.UserSaveDto;
-//import com.finances.domain.dto.user.UserUpdateDto;
-//import com.finances.domain.exception.BusinessException;
-//import com.finances.domain.exception.UserNotFoundException;
-//import com.finances.domain.model.User;
-//import com.finances.domain.repository.UserRepository;
-//import com.finances.domain.service.TokenService;
-//import com.finances.domain.service.UserService;
-//import org.junit.jupiter.api.Assertions;
-//import org.junit.jupiter.api.Test;
-//import org.junit.jupiter.params.aggregator.ArgumentAccessException;
-//import org.mockito.*;
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-//import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-//import org.springframework.boot.test.mock.mockito.MockBean;
-//import org.springframework.data.domain.Page;
-//import org.springframework.data.domain.PageImpl;
-//import org.springframework.http.HttpStatus;
-//import org.springframework.http.MediaType;
-//import org.springframework.security.test.context.support.WithMockUser;
-//import org.springframework.test.web.servlet.MockMvc;
-//import org.springframework.test.web.servlet.ResultActions;
-//import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-//import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+// import com.fasterxml.jackson.databind.ObjectMapper;
+// import com.finances.api.controller.UserController;
+// import com.finances.domain.dto.user.UserDto;
+// import com.finances.domain.dto.user.UserListDto;
+// import com.finances.domain.dto.user.UserSaveDto;
+// import com.finances.domain.dto.user.UserUpdateDto;
+// import com.finances.domain.exception.BusinessException;
+// import com.finances.domain.exception.UserNotFoundException;
+// import com.finances.domain.model.User;
+// import com.finances.domain.repository.UserRepository;
+// import com.finances.domain.service.TokenService;
+// import com.finances.domain.service.UserService;
+// import org.junit.jupiter.api.Assertions;
+// import org.junit.jupiter.api.Test;
+// import org.junit.jupiter.params.aggregator.ArgumentAccessException;
+// import org.mockito.*;
+// import org.springframework.beans.factory.annotation.Autowired;
+// import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+// import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+// import org.springframework.boot.test.mock.mockito.MockBean;
+// import org.springframework.data.domain.Page;
+// import org.springframework.data.domain.PageImpl;
+// import org.springframework.http.HttpStatus;
+// import org.springframework.http.MediaType;
+// import org.springframework.security.test.context.support.WithMockUser;
+// import org.springframework.test.web.servlet.MockMvc;
+// import org.springframework.test.web.servlet.ResultActions;
+// import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+// import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 //
-//import static org.hamcrest.Matchers.hasSize;
-//
-//
-//import java.util.Date;
-//import java.util.List;
-//import java.util.Optional;
-//
-//import static org.hamcrest.Matchers.is;
-//import static org.junit.jupiter.api.Assertions.*;
-//import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-//import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-//import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+// import static org.hamcrest.Matchers.hasSize;
 //
 //
+// import java.util.Date;
+// import java.util.List;
+// import java.util.Optional;
 //
-//@WebMvcTest(UserController.class)
-//@AutoConfigureMockMvc
-//class UserControllerTest {
+// import static org.hamcrest.Matchers.is;
+// import static org.junit.jupiter.api.Assertions.*;
+// import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+// import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+// import static
+// org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+//
+//
+//
+// @WebMvcTest(UserController.class)
+// @AutoConfigureMockMvc
+// class UserControllerTest {
 //
 //    private static final String BASE_URL = "/users";
 //
@@ -73,7 +74,8 @@
 //    @Test
 //    @WithMockUser
 //    void shouldReturnStatus200_WhenListAllUsers() throws Exception {
-//        Page<UserListDto> pagedResponse = new PageImpl<>(List.of(new UserListDto(1L, "Deyky", "deyky@test.com", new Date())));
+//        Page<UserListDto> pagedResponse = new PageImpl<>(List.of(new UserListDto(1L, "Deyky",
+// "deyky@test.com", new Date())));
 //        Mockito.when(userService.list(ArgumentMatchers.any())).thenReturn(pagedResponse);
 //
 //        var response = mockMvc.perform(get(BASE_URL))
@@ -140,7 +142,8 @@
 //                        .content(objectMapper.writeValueAsString(userSavedto)));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.CREATED.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.CREATED.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //        Assertions.assertEquals(objectMapper.writeValueAsString(userExpected), jsonResponse);
 //    }
 //
@@ -153,7 +156,8 @@
 //                .contentType(MediaType.APPLICATION_JSON)
 //                .content(objectMapper.writeValueAsString(userSavedto)));
 //
-//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //    }
 //
 //    @Test
@@ -165,7 +169,8 @@
 //                .contentType(MediaType.APPLICATION_JSON)
 //                .content(objectMapper.writeValueAsString(userSavedto)));
 //
-//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //    }
 //
 //    @Test
@@ -178,7 +183,8 @@
 //                .content(objectMapper.writeValueAsString(userSavedto)));
 //
 //
-//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //    }
 //
 //    @Test
@@ -189,7 +195,8 @@
 //                .contentType(MediaType.APPLICATION_JSON)
 //                .content(objectMapper.writeValueAsString(userSavedto)));
 //
-//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.BAD_REQUEST.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //    }
 //
 //    @Test
@@ -204,7 +211,8 @@
 //                .content(objectMapper.writeValueAsString(userSavedto)));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.CREATED.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.CREATED.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //        Assertions.assertEquals(objectMapper.writeValueAsString(expectedUser), jsonResponse);
 //    }
 //
@@ -215,10 +223,12 @@
 //        Mockito.when(userService.findById(userId)).thenThrow(new UserNotFoundException(userId));
 //
 //        ResultActions resultActions = mockMvc.perform(get(BASE_URL + "/{userId}", userId))
-//                .andExpect(result -> assertTrue(result.getResolvedException() instanceof UserNotFoundException));
+//                .andExpect(result -> assertTrue(result.getResolvedException() instanceof
+// UserNotFoundException));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(String.format(String.format("Não existe um cadastro de usuario com código %d", userId)),
+//        Assertions.assertEquals(String.format(String.format("Não existe um cadastro de usuario com
+// código %d", userId)),
 //                resultActions.andReturn().getResolvedException().getMessage());
 //    }
 //
@@ -238,7 +248,8 @@
 //                        .content(objectMapper.writeValueAsString(userdto)));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.OK.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.OK.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //        Assertions.assertEquals(objectMapper.writeValueAsString(expectedUser), jsonResponse);
 //    }
 //
@@ -252,7 +263,8 @@
 //        ResultActions resultActions = mockMvc.perform(delete(BASE_URL + "/{userId}", userId));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.NO_CONTENT.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.NO_CONTENT.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //    }
 //
 //    @Test
@@ -263,8 +275,10 @@
 //
 //        ResultActions resultActions = mockMvc.perform(delete(BASE_URL + "/{userId}", userId))
 //                .andExpect(status().isNotFound())
-////                .andExpect(content().string(String.format("Não existe um cadastro de usuario com código %d", userId)));
-//                .andExpect(jsonPath("$.detail", is(String.format("Não existe um cadastro de usuario com código %d", userId))));
+////                .andExpect(content().string(String.format("Não existe um cadastro de usuario com
+// código %d", userId)));
+//                .andExpect(jsonPath("$.detail", is(String.format("Não existe um cadastro de
+// usuario com código %d", userId))));
 //    }
 //
 //    @Test
@@ -282,7 +296,8 @@
 //                        .content(objectMapper.writeValueAsString(userUpdateDto)));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.OK.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.OK.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //        Assertions.assertEquals(objectMapper.writeValueAsString(userExpected), jsonResponse);
 //    }
 //
@@ -301,7 +316,8 @@
 //                        .content(objectMapper.writeValueAsString(userUpdateDto)));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.OK.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.OK.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //        Assertions.assertEquals(objectMapper.writeValueAsString(userExpected), jsonResponse);
 //    }
 //
@@ -320,7 +336,8 @@
 //                        .content(objectMapper.writeValueAsString(userUpdateDto)));
 //        String jsonResponse = resultActions.andReturn().getResponse().getContentAsString();
 //
-//        Assertions.assertEquals(HttpStatus.OK.value(), resultActions.andReturn().getResponse().getStatus());
+//        Assertions.assertEquals(HttpStatus.OK.value(),
+// resultActions.andReturn().getResponse().getStatus());
 //        Assertions.assertEquals(objectMapper.writeValueAsString(userExpected), jsonResponse);
 //    }
 //
@@ -330,12 +347,14 @@
 //        Date date = new Date();
 //        Long userId = 1L;
 //        UserUpdateDto userUpdateDto = new UserUpdateDto(null, null, date);
-//        Mockito.when(userService.update(userId, userUpdateDto)).thenThrow(new UserNotFoundException(userId));
+//        Mockito.when(userService.update(userId, userUpdateDto)).thenThrow(new
+// UserNotFoundException(userId));
 //
 //        ResultActions resultActions = mockMvc.perform(
 //                        put(BASE_URL + "/{userId}", userId)
 //                                .contentType(MediaType.APPLICATION_JSON)
 //                                .content(objectMapper.writeValueAsString(userUpdateDto)))
-//                .andExpect(jsonPath("$.detail", is(String.format("Não existe um cadastro de usuario com código %d", userId))));
+//                .andExpect(jsonPath("$.detail", is(String.format("Não existe um cadastro de
+// usuario com código %d", userId))));
 //    }
-//}
+// }

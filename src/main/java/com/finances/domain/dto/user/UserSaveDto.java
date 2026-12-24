@@ -3,32 +3,21 @@ package com.finances.domain.dto.user;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.Date;
 import org.springframework.format.annotation.DateTimeFormat;
 
-import java.util.Date;
-
-//TODO realizar validacoes
+// TODO realizar validacoes
 public record UserSaveDto(
-
-
-        @NotBlank
-//                só pode ter letras, validar no front tbm
+    @NotBlank
+        //                só pode ter letras, validar no front tbm
         String name,
-
-        @NotBlank
-//                minimo de 8
+    @NotBlank
+        //                minimo de 8
         String password,
-
-        @Email
-        @NotBlank
-//                email tem que ser unico
+    @Email @NotBlank
+        //                email tem que ser unico
         String email,
 
-//        TODO thow exception validation fo date
-//        tem que ser data no passado
-        @DateTimeFormat
-        @NotNull
-        Date birthDate
-) {
-
-}
+    //        TODO thow exception validation fo date
+    //        tem que ser data no passado
+    @DateTimeFormat @NotNull Date birthDate) {}
