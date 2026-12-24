@@ -180,6 +180,10 @@ export SONAR_TOKEN='SEU_TOKEN_NOVO'
   -Dsonar.host.url=URL DO SONAR \
   -Dsonar.token="$SONAR_TOKEN"
   
+  target/site/jacoco/jacoco.xml
+  ./mvnw clean verify
+  start target/site/jacoco/index.html
+  
 ```
 
 Relatórios: `target/site/pmd.html` e `target/spotbugsXml.xml`.

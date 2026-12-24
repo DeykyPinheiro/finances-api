@@ -51,6 +51,39 @@ pipeline {
             }
         }
 
+        stage('Testes + JaCoCo') {
+            steps {
+                echo 'Executando testes automatizados e gerando cobertura com JaCoCo...'
+
+                sh './mvnw -B -ntp test jacoco:report'
+
+                sh '''
+                    test -f target/site/jacoco/jacoco.xml || {
+                        echo "ERRO: Relatorio XML do JaCoCo nao foi gerado."
+                        exit 1
+                    }
+                '''
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'target/site/jacoco/**',
+                        allowEmptyArchive: true
+                    )
+
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'target/site/jacoco',
+                        reportFiles: 'index.html',
+                        reportName: 'Relatorio JaCoCo'
+                    ])
+                }
+            }
+        }
+
         stage('PMD - Relatório') {
             steps {
                 echo 'Gerando relatorio de analise estatica com PMD...'
