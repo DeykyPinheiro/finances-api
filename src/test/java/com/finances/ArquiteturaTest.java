@@ -15,7 +15,6 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 
-@ArchIgnore(reason = "ligar depois da reorganização dos pacotes")
 @AnalyzeClasses(
         packages = ArquiteturaTest.BASE,
         importOptions = ImportOption.DoNotIncludeTests.class)

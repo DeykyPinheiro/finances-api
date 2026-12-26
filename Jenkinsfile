@@ -379,7 +379,7 @@ def refreshParameters() {
 
 def imageVersion() {
     return sh(
-        script: 'TZ=America/Sao_Paulo git log -1 --abbrev=4 --date=format-local:%Y%m%d-%H%M --format=%cd-%h',
+        script: 'TZ=UTC git log -1 --abbrev=4 --date=format-local:%Y%m%d-%H%MZ --format=%cd-%h',
         returnStdout: true
     ).trim()
 }
