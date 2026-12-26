@@ -9,24 +9,11 @@ pipeline {
     // Build automatico: a cada push o pollSCM detecta a mudanca e roda o pipeline.
     // main -> sempre faz o deploy de producao.
     // developer -> usa ACAO_TESTE=AUTOMATICO (padrao): sobe se divergir da main, derruba se igual.
-    // ROLLBACK_VERSION preenchido -> nao builda, apenas sobe a imagem ja salva.
+    // ROLLBACK_VERSION diferente de NENHUM -> nao builda, apenas sobe a imagem ja salva.
     // Tag da imagem: ambiente-AAAAMMDD-HHMM-hash (data e hora do commit).
+    // Os parametros sao criados pela funcao refreshParameters() no fim de cada build.
     triggers {
         pollSCM('* * * * *')
-    }
-
-    parameters {
-        choice(
-            name: 'ACAO_TESTE',
-            choices: ['AUTOMATICO', 'SUBIR', 'DESLIGAR'],
-            description: 'Controle do ambiente de desenvolvimento'
-        )
-        string(
-            name: 'ROLLBACK_VERSION',
-            defaultValue: '',
-            trim: true,
-            description: 'Selecione uma versao salva. Vazio = fluxo normal'
-        )
     }
 
     environment {
@@ -60,12 +47,13 @@ pipeline {
 
             steps {
                 script {
-                    if (!(params.ROLLBACK_VERSION ==~ /(\d{8}-\d{4}-[0-9a-f]{4,40}|\d+)/)) {
-                        error('ROLLBACK_VERSION invalida. Ex.: 20261226-1714-a1b2')
+                    String prefix = env.BRANCH_NAME == 'main' ? 'prod' : 'dev'
+
+                    if (!(params.ROLLBACK_VERSION ==~ "${prefix}-[0-9]{8}-[0-9]{4}-[0-9a-f]{4,40}")) {
+                        error("ROLLBACK_VERSION invalida para ${env.BRANCH_NAME}. Ex.: ${prefix}-20261226-1442-42b4")
                     }
 
-                    String prefix = env.BRANCH_NAME == 'main' ? 'prod' : 'dev'
-                    String image = "finances-api:${prefix}-${params.ROLLBACK_VERSION}"
+                    String image = "finances-api:${params.ROLLBACK_VERSION}"
 
                     echo 'Versoes salvas neste servidor:'
                     sh 'docker image ls finances-api'
@@ -311,7 +299,7 @@ pipeline {
                     }
 
                     if (env.BRANCH_NAME == 'developer') {
-                        switch (params.ACAO_TESTE) {
+                        switch (params.ACAO_TESTE ?: 'AUTOMATICO') {
                             case 'DESLIGAR':
                                 stopDevelopment()
                                 break
@@ -337,13 +325,56 @@ pipeline {
 
     post {
         always {
+            script {
+                refreshParameters()
+            }
             sh 'rm -f .jenkins.env || true'
         }
     }
 }
 
 def isRollback() {
-    return params.ROLLBACK_VERSION?.trim() ? true : false
+    String version = params.ROLLBACK_VERSION?.trim()
+    return version && version != 'NENHUM' ? true : false
+}
+
+// Recria os parametros com as versoes salvas, da mais recente para a mais antiga.
+def refreshParameters() {
+    if (!(env.BRANCH_NAME in ['main', 'developer'])) {
+        return
+    }
+
+    String prefix = env.BRANCH_NAME == 'main' ? 'prod' : 'dev'
+
+    String output = sh(
+        script: """
+            docker image ls finances-api --format '{{.Tag}}' \
+              | grep -E '^${prefix}-[0-9]{8}-[0-9]{4}-' \
+              | sort -r
+        """,
+        returnStdout: true
+    ).trim()
+
+    List versions = ['NENHUM']
+    versions.addAll(output.tokenize('\n'))
+
+    // properties() substitui as configuracoes do job, por isso repetimos todas
+    properties([
+        disableConcurrentBuilds(),
+        pipelineTriggers([pollSCM('* * * * *')]),
+        parameters([
+            choice(
+                name: 'ACAO_TESTE',
+                choices: ['AUTOMATICO', 'SUBIR', 'DESLIGAR'],
+                description: 'Controle do ambiente de desenvolvimento'
+            ),
+            choice(
+                name: 'ROLLBACK_VERSION',
+                choices: versions,
+                description: 'Versoes salvas, da mais recente para a mais antiga. NENHUM = fluxo normal'
+            )
+        ])
+    ])
 }
 
 def imageVersion() {
@@ -407,7 +438,7 @@ def triggerDeveloperBuild() {
 
 def deployProduction() {
     def config = readYaml file: 'config/values_prd.yaml'
-    String version = isRollback() ? params.ROLLBACK_VERSION : imageVersion()
+    String version = isRollback() ? params.ROLLBACK_VERSION : "prod-${imageVersion()}"
     String buildFlag = isRollback() ? '--no-build' : '--build'
 
     withCredentials([
@@ -416,7 +447,7 @@ def deployProduction() {
         string(credentialsId: 'finances-db-password', variable: 'DB_PASSWORD_SECRET')
     ]) {
         config.API_PORT = env.PROD_PORT
-        config.API_IMAGE = "finances-api:prod-${version}"
+        config.API_IMAGE = "finances-api:${version}"
         config.DB_URL = env.DB_URL_SECRET
         config.DB_USER = env.DB_USER_SECRET
         config.DB_PASSWORD = env.DB_PASSWORD_SECRET
@@ -438,12 +469,12 @@ def deployProduction() {
 
 def deployDevelopment() {
     def config = readYaml file: 'config/values_hml.yaml'
-    String version = isRollback() ? params.ROLLBACK_VERSION : imageVersion()
+    String version = isRollback() ? params.ROLLBACK_VERSION : "dev-${imageVersion()}"
     String buildFlag = isRollback() ? '--no-build' : '--build'
 
     config.API_PORT = env.DEV_PORT
     config.POSTGRES_HOST_PORT = env.DEV_DB_PORT
-    config.API_IMAGE = "finances-api:dev-${version}"
+    config.API_IMAGE = "finances-api:${version}"
 
     stopTtl()
 
