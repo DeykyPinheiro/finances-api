@@ -1,20 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
     <!--
-        EI_EXPOSE_REP2 em colaboradores injetados pelo Spring.
+        EI_EXPOSE_REP2 em colaboradores injetados pelo Spring ou adapters stateless.
         Copiar o bean não isola estado: a instância é compartilhada de propósito.
     -->
     <Match>
         <Bug pattern="EI_EXPOSE_REP2"/>
         <Or>
-            <Class name="com.finances.api.controller.UserController"/>
-            <Class name="com.finances.api.controller.AuthController"/>
-            <Class name="com.finances.common.secutiry.resourceserver.ResourceServerConfig"/>
-            <Class name="com.finances.common.secutiry.resourceserver.SecurityFilter"/>
-            <Class name="com.finances.domain.service.UserService"/>
-            <Class name="com.finances.domain.service.JwtKeyStoreService"/>
-            <Class name="com.finances.domain.service.TokenService"/>
-            <Class name="com.finances.domain.service.AuthService"/>
+            <Class name="com.finances.user.infrastructure.web.UserController"/>
+            <Class name="com.finances.user.infrastructure.persistence.UserRepositoryAdapter"/>
+            <Class name="com.finances.user.infrastructure.security.PasswordEncoderAdapter"/>
+            <Class name="com.finances.user.application.UserApplicationService"/>
+            <Class name="com.finances.auth.infrastructure.web.AuthController"/>
+            <Class name="com.finances.auth.infrastructure.security.JwtKeyStoreAdapter"/>
+            <Class name="com.finances.auth.infrastructure.security.JwtTokenAdapter"/>
+            <Class name="com.finances.auth.infrastructure.security.UserDetailsServiceImpl"/>
+            <Class name="com.finances.auth.infrastructure.security.SpringAuthenticationAdapter"/>
+            <Class name="com.finances.auth.application.AuthApplicationService"/>
+            <Class name="com.finances.account.infrastructure.persistence.AccountRepositoryAdapter"/>
+            <Class name="com.finances.transaction.infrastructure.persistence.TransactionRepositoryAdapter"/>
+            <Class name="com.finances.bootstrap.security.ResourceServerConfig"/>
+            <Class name="com.finances.bootstrap.security.SecurityFilter"/>
         </Or>
     </Match>
 </FindBugsFilter>
