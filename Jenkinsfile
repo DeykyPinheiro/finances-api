@@ -9,6 +9,8 @@ pipeline {
     // Build automatico: a cada push o pollSCM detecta a mudanca e roda o pipeline.
     // main -> sempre faz o deploy de producao.
     // developer -> usa ACAO_TESTE=AUTOMATICO (padrao): sobe se divergir da main, derruba se igual.
+    // ROLLBACK_VERSION preenchido -> nao builda, apenas sobe a imagem ja salva.
+    // Tag da imagem: ambiente-AAAAMMDD-HHMM-hash (data e hora do commit).
     triggers {
         pollSCM('* * * * *')
     }
@@ -18,6 +20,12 @@ pipeline {
             name: 'ACAO_TESTE',
             choices: ['AUTOMATICO', 'SUBIR', 'DESLIGAR'],
             description: 'Controle do ambiente de desenvolvimento'
+        )
+        string(
+            name: 'ROLLBACK_VERSION',
+            defaultValue: '',
+            trim: true,
+            description: 'Data, hora e hash (ex: 20261226-1714-a1b2). Vazio = fluxo normal'
         )
     }
 
@@ -44,180 +52,209 @@ pipeline {
             }
         }
 
-        stage('Spotless - Formatação') {
-            steps {
-                echo 'Verificando formatacao Java com Spotless...'
-                sh './mvnw -B -ntp spotless:check'
-            }
-        }
-
-        stage('Testes + JaCoCo') {
-            steps {
-                echo 'Executando testes automatizados e gerando cobertura com JaCoCo...'
-
-                sh './mvnw -B -ntp test jacoco:report'
-
-                sh '''
-                    test -f target/site/jacoco/jacoco.xml || {
-                        echo "ERRO: Relatorio XML do JaCoCo nao foi gerado."
-                        exit 1
-                    }
-                '''
-            }
-
-            post {
-                always {
-                    archiveArtifacts(
-                        artifacts: 'target/site/jacoco/**',
-                        allowEmptyArchive: true
-                    )
-
-                    publishHTML(target: [
-                        allowMissing: true,
-                        alwaysLinkToLastBuild: true,
-                        keepAll: true,
-                        reportDir: 'target/site/jacoco',
-                        reportFiles: 'index.html',
-                        reportName: 'Relatorio JaCoCo'
-                    ])
-                }
-            }
-        }
-
-        stage('PIT - Mutation Testing') {
+        stage('Validar rollback') {
             when {
-                branch 'developer'
+                expression { isRollback() }
             }
 
             steps {
-                echo 'Executando testes de mutacao com PIT...'
-
-                sh './mvnw -B -ntp -Ppitest test-compile org.pitest:pitest-maven:mutationCoverage'
-
-                sh '''
-                    test -f target/pit-reports/index.html || {
-                        echo "ERRO: Relatorio HTML do PIT nao foi gerado."
-                        exit 1
+                script {
+                    if (!(params.ROLLBACK_VERSION ==~ /\d{8}-\d{4}-[0-9a-f]{4,40}|\d+/)) {
+                        error('ROLLBACK_VERSION invalida. Ex.: 20261226-1714-a1b2')
                     }
 
-                    test -f target/pit-reports/mutations.xml || {
-                        echo "ERRO: Relatorio XML do PIT nao foi gerado."
-                        exit 1
+                    String prefix = env.BRANCH_NAME == 'main' ? 'prod' : 'dev'
+                    String image = "finances-api:${prefix}-${params.ROLLBACK_VERSION}"
+
+                    echo 'Versoes salvas neste servidor:'
+                    sh 'docker image ls finances-api'
+                    sh "docker image inspect ${image} > /dev/null"
+                }
+            }
+        }
+
+        stage('Qualidade') {
+            when {
+                expression { !isRollback() }
+            }
+
+            stages {
+                stage('Spotless - Formatação') {
+                    steps {
+                        echo 'Verificando formatacao Java com Spotless...'
+                        sh './mvnw -B -ntp spotless:check'
                     }
-                '''
-            }
-
-            post {
-                always {
-                    archiveArtifacts(
-                        artifacts: 'target/pit-reports/**',
-                        allowEmptyArchive: true
-                    )
-
-                    publishHTML(target: [
-                        allowMissing: true,
-                        alwaysLinkToLastBuild: true,
-                        keepAll: true,
-                        reportDir: 'target/pit-reports',
-                        reportFiles: 'index.html',
-                        reportName: 'Relatorio PIT - Mutation Testing'
-                    ])
                 }
-            }
-        }
 
-        stage('PMD - Relatório') {
-            steps {
-                echo 'Gerando relatorio de analise estatica com PMD...'
-                sh './mvnw -B -ntp pmd:pmd'
-            }
+                stage('Testes + JaCoCo') {
+                    steps {
+                        echo 'Executando testes automatizados e gerando cobertura com JaCoCo...'
 
-            post {
-                always {
-                    archiveArtifacts(
-                        artifacts: 'target/reports/pmd.html,target/pmd.xml',
-                        allowEmptyArchive: true
-                    )
+                        sh './mvnw -B -ntp test jacoco:report'
 
-                    publishHTML(target: [
-                        allowMissing: true,
-                        alwaysLinkToLastBuild: true,
-                        keepAll: true,
-                        reportDir: 'target/reports',
-                        reportFiles: 'pmd.html',
-                        reportName: 'Relatorio PMD'
-                    ])
+                        sh '''
+                            test -f target/site/jacoco/jacoco.xml || {
+                                echo "ERRO: Relatorio XML do JaCoCo nao foi gerado."
+                                exit 1
+                            }
+                        '''
+                    }
+
+                    post {
+                        always {
+                            archiveArtifacts(
+                                artifacts: 'target/site/jacoco/**',
+                                allowEmptyArchive: true
+                            )
+
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'target/site/jacoco',
+                                reportFiles: 'index.html',
+                                reportName: 'Relatorio JaCoCo'
+                            ])
+                        }
+                    }
                 }
-            }
-        }
 
-        stage('PMD - Verificar violações') {
-            steps {
-                echo 'Verificando violacoes encontradas pelo PMD...'
-                sh './mvnw -B -ntp pmd:check'
-            }
-        }
+                stage('PIT - Mutation Testing') {
+                    when {
+                        branch 'developer'
+                    }
 
-        stage('SpotBugs - Relatório') {
-            steps {
-                echo 'Executando analise estatica de bytecode com SpotBugs...'
-                sh './mvnw -B -ntp spotbugs:spotbugs'
-            }
+                    steps {
+                        echo 'Executando testes de mutacao com PIT...'
 
-            post {
-                always {
-                    archiveArtifacts(
-                        artifacts: 'target/spotbugsXml.xml',
-                        allowEmptyArchive: true
-                    )
+                        sh './mvnw -B -ntp -Ppitest test-compile org.pitest:pitest-maven:mutationCoverage'
+
+                        sh '''
+                            test -f target/pit-reports/index.html || {
+                                echo "ERRO: Relatorio HTML do PIT nao foi gerado."
+                                exit 1
+                            }
+
+                            test -f target/pit-reports/mutations.xml || {
+                                echo "ERRO: Relatorio XML do PIT nao foi gerado."
+                                exit 1
+                            }
+                        '''
+                    }
+
+                    post {
+                        always {
+                            archiveArtifacts(
+                                artifacts: 'target/pit-reports/**',
+                                allowEmptyArchive: true
+                            )
+
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'target/pit-reports',
+                                reportFiles: 'index.html',
+                                reportName: 'Relatorio PIT - Mutation Testing'
+                            ])
+                        }
+                    }
                 }
-            }
-        }
 
-        stage('SpotBugs - Verificar violações') {
-            steps {
-                echo 'Verificando bugs encontrados pelo SpotBugs...'
-                sh './mvnw -B -ntp spotbugs:check'
-            }
-        }
+                stage('PMD - Relatório') {
+                    steps {
+                        echo 'Gerando relatorio de analise estatica com PMD...'
+                        sh './mvnw -B -ntp pmd:pmd'
+                    }
 
-        stage('SonarQube - Análise de qualidade') {
-            when {
-                branch 'developer'
-            }
+                    post {
+                        always {
+                            archiveArtifacts(
+                                artifacts: 'target/reports/pmd.html,target/pmd.xml',
+                                allowEmptyArchive: true
+                            )
 
-            steps {
-                echo 'Executando analise de qualidade com SonarQube...'
-
-                withSonarQubeEnv('SonarQube') {
-                    sh """
-                        ./mvnw -B -ntp \
-                          -DskipTests \
-                          compile \
-                          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                          -Dsonar.projectKey=finances-api
-                    """
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'target/reports',
+                                reportFiles: 'pmd.html',
+                                reportName: 'Relatorio PMD'
+                            ])
+                        }
+                    }
                 }
-            }
-        }
 
-        stage('SonarQube - Quality Gate') {
-            when {
-                branch 'developer'
-            }
+                stage('PMD - Verificar violações') {
+                    steps {
+                        echo 'Verificando violacoes encontradas pelo PMD...'
+                        sh './mvnw -B -ntp pmd:check'
+                    }
+                }
 
-            steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    script {
-                        def qualityGate = waitForQualityGate()
+                stage('SpotBugs - Relatório') {
+                    steps {
+                        echo 'Executando analise estatica de bytecode com SpotBugs...'
+                        sh './mvnw -B -ntp spotbugs:spotbugs'
+                    }
 
-                        if (qualityGate.status != 'OK') {
-                            error(
-                                "Quality Gate reprovado: ${qualityGate.status}"
+                    post {
+                        always {
+                            archiveArtifacts(
+                                artifacts: 'target/spotbugsXml.xml',
+                                allowEmptyArchive: true
                             )
                         }
+                    }
+                }
 
-                        echo 'Quality Gate aprovado pelo SonarQube.'
+                stage('SpotBugs - Verificar violações') {
+                    steps {
+                        echo 'Verificando bugs encontrados pelo SpotBugs...'
+                        sh './mvnw -B -ntp spotbugs:check'
+                    }
+                }
+
+                stage('SonarQube - Análise de qualidade') {
+                    when {
+                        branch 'developer'
+                    }
+
+                    steps {
+                        echo 'Executando analise de qualidade com SonarQube...'
+
+                        withSonarQubeEnv('SonarQube') {
+                            sh """
+                                ./mvnw -B -ntp \
+                                  -DskipTests \
+                                  compile \
+                                  org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                                  -Dsonar.projectKey=finances-api
+                            """
+                        }
+                    }
+                }
+
+                stage('SonarQube - Quality Gate') {
+                    when {
+                        branch 'developer'
+                    }
+
+                    steps {
+                        timeout(time: 10, unit: 'MINUTES') {
+                            script {
+                                def qualityGate = waitForQualityGate()
+
+                                if (qualityGate.status != 'OK') {
+                                    error(
+                                        "Quality Gate reprovado: ${qualityGate.status}"
+                                    )
+                                }
+
+                                echo 'Quality Gate aprovado pelo SonarQube.'
+                            }
+                        }
                     }
                 }
             }
@@ -235,12 +272,26 @@ pipeline {
             }
         }
 
+        stage('Rollback desenvolvimento') {
+            when {
+                branch 'developer'
+                expression { isRollback() }
+            }
+
+            steps {
+                script {
+                    deployDevelopment()
+                }
+            }
+        }
+
         stage('Controlar desenvolvimento') {
             when {
                 anyOf {
                     branch 'main'
                     branch 'developer'
                 }
+                expression { !isRollback() }
             }
 
             steps {
@@ -289,6 +340,17 @@ pipeline {
     }
 }
 
+def isRollback() {
+    return params.ROLLBACK_VERSION?.trim() ? true : false
+}
+
+def imageVersion() {
+    return sh(
+        script: 'TZ=America/Sao_Paulo git log -1 --abbrev=4 --date=format-local:%Y%m%d-%H%M --format=%cd-%h',
+        returnStdout: true
+    ).trim()
+}
+
 def developerDiverged() {
     withCredentials([
         gitUsernamePassword(
@@ -330,6 +392,8 @@ def triggerDeveloperBuild() {
 
 def deployProduction() {
     def config = readYaml file: 'config/values_prd.yaml'
+    String version = isRollback() ? params.ROLLBACK_VERSION : imageVersion()
+    String buildFlag = isRollback() ? '--no-build' : '--build'
 
     withCredentials([
         string(credentialsId: 'finances-db-url', variable: 'DB_URL_SECRET'),
@@ -337,7 +401,7 @@ def deployProduction() {
         string(credentialsId: 'finances-db-password', variable: 'DB_PASSWORD_SECRET')
     ]) {
         config.API_PORT = env.PROD_PORT
-        config.API_IMAGE = "finances-api:prod-${env.BUILD_NUMBER}"
+        config.API_IMAGE = "finances-api:prod-${version}"
         config.DB_URL = env.DB_URL_SECRET
         config.DB_USER = env.DB_USER_SECRET
         config.DB_PASSWORD = env.DB_PASSWORD_SECRET
@@ -346,21 +410,23 @@ def deployProduction() {
 
         cleanLegacyContainers()
 
-        sh '''
+        sh """
             docker compose \
               --env-file .jenkins.env \
               -p finances-api-prod \
-              up -d --build api
-        '''
+              up -d ${buildFlag} api
+        """
     }
 }
 
 def deployDevelopment() {
     def config = readYaml file: 'config/values_hml.yaml'
+    String version = isRollback() ? params.ROLLBACK_VERSION : imageVersion()
+    String buildFlag = isRollback() ? '--no-build' : '--build'
 
     config.API_PORT = env.DEV_PORT
     config.POSTGRES_HOST_PORT = env.DEV_DB_PORT
-    config.API_IMAGE = "finances-api:dev-${env.BUILD_NUMBER}"
+    config.API_IMAGE = "finances-api:dev-${version}"
 
     stopTtl()
 
@@ -368,7 +434,7 @@ def deployDevelopment() {
 
     cleanLegacyContainers()
 
-    sh '''
+    sh """
         docker compose \
           --env-file .jenkins.env \
           -p finances-api-dev \
@@ -379,8 +445,8 @@ def deployDevelopment() {
           --env-file .jenkins.env \
           -p finances-api-dev \
           --profile dev \
-          up -d --build api
-    '''
+          up -d ${buildFlag} api
+    """
 }
 
 def stopDevelopment() {
