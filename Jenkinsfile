@@ -49,7 +49,7 @@ pipeline {
                 script {
                     String prefix = env.BRANCH_NAME == 'main' ? 'prod' : 'dev'
 
-                    if (!(params.ROLLBACK_VERSION ==~ "${prefix}-[0-9]{8}-[0-9]{4}-[0-9a-f]{4,40}")) {
+                    if (!(params.ROLLBACK_VERSION ==~ "${prefix}-[0-9]{8}-[0-9]{4}Z?-[0-9a-f]{4,40}")) {
                         error("ROLLBACK_VERSION invalida para ${env.BRANCH_NAME}. Ex.: ${prefix}-20261226-1442-42b4")
                     }
 
@@ -182,6 +182,38 @@ pipeline {
                     }
                 }
 
+                stage('CPD - Duplicacao de codigo') {
+                    steps {
+                        echo 'Verificando duplicacao de codigo com PMD CPD...'
+                        sh './mvnw -B -ntp pmd:cpd pmd:cpd-check'
+                    }
+
+                    post {
+                        always {
+                            archiveArtifacts(
+                                artifacts: 'target/reports/cpd.html,target/cpd.xml',
+                                allowEmptyArchive: true
+                            )
+
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'target/reports',
+                                reportFiles: 'cpd.html',
+                                reportName: 'Relatorio CPD'
+                            ])
+                        }
+                    }
+                }
+
+                stage('Checkstyle - Tamanho e complexidade') {
+                    steps {
+                        echo 'Verificando limites de tamanho e complexidade com Checkstyle...'
+                        sh './mvnw -B -ntp checkstyle:check'
+                    }
+                }
+
                 stage('SpotBugs - Relatorio') {
                     steps {
                         echo 'Executando analise estatica de bytecode com SpotBugs...'
@@ -191,9 +223,18 @@ pipeline {
                     post {
                         always {
                             archiveArtifacts(
-                                artifacts: 'target/spotbugsXml.xml',
+                                artifacts: 'target/spotbugsXml.xml,target/reports/spotbugs.html',
                                 allowEmptyArchive: true
                             )
+
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'target/reports',
+                                reportFiles: 'spotbugs.html',
+                                reportName: 'Relatorio SpotBugs'
+                            ])
                         }
                     }
                 }
@@ -349,8 +390,8 @@ def refreshParameters() {
     String output = sh(
         script: """
             docker image ls finances-api --format '{{.Tag}}' \
-              | grep -E '^${prefix}-[0-9]{8}-[0-9]{4}-' \
-              | sort -r
+              | grep -E '^${prefix}-[0-9]{8}-[0-9]{4}Z?-' \
+              | sort -r || true
         """,
         returnStdout: true
     ).trim()
@@ -390,7 +431,7 @@ def cleanOldImages(String prefix) {
 
     sh """
         docker image ls finances-api --format '{{.Tag}}' \
-          | grep -E '^${prefix}-[0-9]{8}-[0-9]{4}-' \
+          | grep -E '^${prefix}-[0-9]{8}-[0-9]{4}Z?-' \
           | sort -r \
           | tail -n +${firstToRemove} \
           | xargs -r -I {} docker rmi finances-api:{} || true

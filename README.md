@@ -195,5 +195,5 @@ export SONAR_TOKEN='SEU_TOKEN_NOVO'
   
 ```
 
-Relatórios: `target/site/pmd.html` e `target/spotbugsXml.xml`.
+Relatórios: `target/reports/pmd.html`, `target/reports/cpd.html`, `target/reports/spotbugs.html`, `target/spotbugsXml.xml`, `target/site/jacoco/index.html` e `target/pit-reports/index.html`.
 O filtro `config/spotbugs-exclude.xml` ignora `EI_EXPOSE_REP2` só em colaboradores injetados pelo Spring.
