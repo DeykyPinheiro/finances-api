@@ -39,6 +39,7 @@ pipeline {
         PROD_PORT = '8082'
         DEV_PORT = '8081'
         DEV_DB_PORT = '5433'
+        KEEP_IMAGES = '5'
     }
 
     stages {
@@ -351,6 +352,19 @@ def imageVersion() {
     ).trim()
 }
 
+// Mantem as KEEP_IMAGES imagens mais recentes de cada ambiente.
+def cleanOldImages(String prefix) {
+    int firstToRemove = env.KEEP_IMAGES.toInteger() + 1
+
+    sh """
+        docker image ls finances-api --format '{{.Tag}}' \
+          | grep -E '^${prefix}-[0-9]{8}-[0-9]{4}-' \
+          | sort -r \
+          | tail -n +${firstToRemove} \
+          | xargs -r -I {} docker rmi finances-api:{} || true
+    """
+}
+
 def developerDiverged() {
     withCredentials([
         gitUsernamePassword(
@@ -417,6 +431,8 @@ def deployProduction() {
               up -d ${buildFlag} api
         """
     }
+
+    cleanOldImages('prod')
 }
 
 def deployDevelopment() {
@@ -447,6 +463,8 @@ def deployDevelopment() {
           --profile dev \
           up -d ${buildFlag} api
     """
+
+    cleanOldImages('dev')
 }
 
 def stopDevelopment() {
