@@ -25,7 +25,7 @@ pipeline {
             name: 'ROLLBACK_VERSION',
             defaultValue: '',
             trim: true,
-            description: 'Data, hora e hash (ex: 20261226-1714-a1b2). Vazio = fluxo normal'
+            description: 'Selecione uma versao salva. Vazio = fluxo normal'
         )
     }
 
@@ -47,7 +47,7 @@ pipeline {
             steps {
                 script {
                     if (!(env.BRANCH_NAME in ['main', 'developer'])) {
-                        error("Branch não autorizada: ${env.BRANCH_NAME}")
+                        error("Branch nao autorizada: ${env.BRANCH_NAME}")
                     }
                 }
             }
@@ -60,7 +60,7 @@ pipeline {
 
             steps {
                 script {
-                    if (!(params.ROLLBACK_VERSION ==~ /\d{8}-\d{4}-[0-9a-f]{4,40}|\d+/)) {
+                    if (!(params.ROLLBACK_VERSION ==~ /(\d{8}-\d{4}-[0-9a-f]{4,40}|\d+)/)) {
                         error('ROLLBACK_VERSION invalida. Ex.: 20261226-1714-a1b2')
                     }
 
@@ -80,7 +80,7 @@ pipeline {
             }
 
             stages {
-                stage('Spotless - Formatação') {
+                stage('Spotless - Formatacao') {
                     steps {
                         echo 'Verificando formatacao Java com Spotless...'
                         sh './mvnw -B -ntp spotless:check'
@@ -91,7 +91,7 @@ pipeline {
                     steps {
                         echo 'Executando testes automatizados e gerando cobertura com JaCoCo...'
 
-                        sh './mvnw -B -ntp test jacoco:report'
+                        sh './mvnw -B -ntp test jacoco:report jacoco:check'
 
                         sh '''
                             test -f target/site/jacoco/jacoco.xml || {
@@ -162,7 +162,7 @@ pipeline {
                     }
                 }
 
-                stage('PMD - Relatório') {
+                stage('PMD - Relatorio') {
                     steps {
                         echo 'Gerando relatorio de analise estatica com PMD...'
                         sh './mvnw -B -ntp pmd:pmd'
@@ -187,14 +187,14 @@ pipeline {
                     }
                 }
 
-                stage('PMD - Verificar violações') {
+                stage('PMD - Verificar violacoes') {
                     steps {
                         echo 'Verificando violacoes encontradas pelo PMD...'
                         sh './mvnw -B -ntp pmd:check'
                     }
                 }
 
-                stage('SpotBugs - Relatório') {
+                stage('SpotBugs - Relatorio') {
                     steps {
                         echo 'Executando analise estatica de bytecode com SpotBugs...'
                         sh './mvnw -B -ntp spotbugs:spotbugs'
@@ -210,14 +210,14 @@ pipeline {
                     }
                 }
 
-                stage('SpotBugs - Verificar violações') {
+                stage('SpotBugs - Verificar violacoes') {
                     steps {
                         echo 'Verificando bugs encontrados pelo SpotBugs...'
                         sh './mvnw -B -ntp spotbugs:check'
                     }
                 }
 
-                stage('SonarQube - Análise de qualidade') {
+                stage('SonarQube - Analise de qualidade') {
                     when {
                         branch 'developer'
                     }
@@ -231,7 +231,8 @@ pipeline {
                                   -DskipTests \
                                   compile \
                                   org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                                  -Dsonar.projectKey=finances-api
+                                  -Dsonar.projectKey=finances-api \
+                                  -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
                             """
                         }
                     }
@@ -245,7 +246,7 @@ pipeline {
                     steps {
                         timeout(time: 10, unit: 'MINUTES') {
                             script {
-                                def qualityGate = waitForQualityGate()
+                                def qualityGate = waitForQualityGate(abortPipeline: true)
 
                                 if (qualityGate.status != 'OK') {
                                     error(
@@ -261,7 +262,7 @@ pipeline {
             }
         }
 
-        stage('Deploy produção') {
+        stage('Deploy producao') {
             when {
                 branch 'main'
             }
@@ -301,10 +302,10 @@ pipeline {
 
                     if (env.BRANCH_NAME == 'main') {
                         if (diverged) {
-                            echo 'As branches são diferentes. Solicitando atualização do ambiente developer.'
+                            echo 'As branches sao diferentes. Solicitando atualizacao do ambiente developer.'
                             triggerDeveloperBuild()
                         } else {
-                            echo 'As branches estão iguais. Desligando o ambiente de desenvolvimento.'
+                            echo 'As branches estao iguais. Desligando o ambiente de desenvolvimento.'
                             stopDevelopment()
                         }
                     }

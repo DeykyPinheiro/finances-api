@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="finances-rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>Quickstart com limites de tamanho e complexidade</description>
+
+    <rule ref="rulesets/java/quickstart.xml"/>
+
+    <rule ref="category/java/design.xml/CyclomaticComplexity">
+        <properties><property name="methodReportLevel" value="21"/></properties>
+    </rule>
+    <rule ref="category/java/design.xml/CognitiveComplexity">
+        <properties><property name="reportLevel" value="15"/></properties>
+    </rule>
+    <rule ref="category/java/design.xml/NcssCount">
+        <properties>
+            <property name="methodReportLevel" value="50"/>
+            <property name="classReportLevel" value="300"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/design.xml/ExcessiveParameterList">
+        <properties><property name="minimum" value="8"/></properties>
+    </rule>
+    <rule ref="category/java/design.xml/GodClass"/>
+</ruleset>

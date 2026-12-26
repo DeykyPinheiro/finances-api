@@ -188,6 +188,11 @@ export SONAR_TOKEN='SEU_TOKEN_NOVO'
   target/pit-reports/index.html
   target/pit-reports/mutations.xml
   
+  
+  ./mvnw test jacoco:report jacoco:check
+  ./mvnw compile pmd:check
+  ./mvnw -Ppitest test-compile org.pitest:pitest-maven:mutationCoverage
+  
 ```
 
 Relatórios: `target/site/pmd.html` e `target/spotbugsXml.xml`.
