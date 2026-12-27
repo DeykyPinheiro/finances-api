@@ -36,27 +36,27 @@ public class ResourceServerConfig {
   @Bean
   public SecurityFilterChain resourceServerFilterChain(HttpSecurity http) throws Exception {
     http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(
-                    session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(
-                    authorize ->
-                            authorize
-                                    .requestMatchers(antMatcher("/auth/**"))
-                                    .permitAll()
-                                    .requestMatchers(antMatcher(HttpMethod.GET, "/hello"))
-                                    .permitAll()
-                                    .requestMatchers(antMatcher(HttpMethod.POST, "/users"))
-                                    .permitAll()
-                                    .requestMatchers(
-                                            antMatcher("/openapi.yaml"),
-                                            antMatcher("/swagger-ui.html"),
-                                            antMatcher("/swagger-ui/**"),
-                                            antMatcher("/v3/api-docs/**"))
-                                    .permitAll()
-                                    .anyRequest()
-                                    .authenticated())
-            .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class);
+        .csrf(AbstractHttpConfigurer::disable)
+        .sessionManagement(
+            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(
+            authorize ->
+                authorize
+                    .requestMatchers(antMatcher("/auth/**"))
+                    .permitAll()
+                    .requestMatchers(antMatcher(HttpMethod.GET, "/hello"))
+                    .permitAll()
+                    .requestMatchers(antMatcher(HttpMethod.POST, "/users"))
+                    .permitAll()
+                    .requestMatchers(
+                        antMatcher("/openapi.yaml"),
+                        antMatcher("/swagger-ui.html"),
+                        antMatcher("/swagger-ui/**"),
+                        antMatcher("/v3/api-docs/**"))
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated())
+        .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class);
 
     return http.build();
   }
@@ -69,7 +69,7 @@ public class ResourceServerConfig {
     corsConfiguration.setMaxAge(3600L);
     corsConfiguration.setAllowedOriginPatterns(Arrays.asList(allowedOrigins));
     corsConfiguration.setAllowedMethods(
-            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", corsConfiguration);
@@ -78,7 +78,7 @@ public class ResourceServerConfig {
 
   @Bean
   public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration)
-          throws Exception {
+      throws Exception {
     return configuration.getAuthenticationManager();
   }
 }
