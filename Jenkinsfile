@@ -3,7 +3,7 @@ pipeline {
 
     options {
         disableConcurrentBuilds()
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 60, unit: 'MINUTES')
     }
 
     // Build automatico: a cada push o pollSCM detecta a mudanca e roda o pipeline.
@@ -150,10 +150,10 @@ pipeline {
                     }
                 }
 
-                stage('PMD - Relatorio') {
+                stage('PMD - Analise e verificacao') {
                     steps {
-                        echo 'Gerando relatorio de analise estatica com PMD...'
-                        sh './mvnw -B -ntp pmd:pmd'
+                        echo 'Executando analise estatica e verificando violacoes com PMD...'
+                        sh './mvnw -B -ntp pmd:check'
                     }
 
                     post {
@@ -175,17 +175,10 @@ pipeline {
                     }
                 }
 
-                stage('PMD - Verificar violacoes') {
-                    steps {
-                        echo 'Verificando violacoes encontradas pelo PMD...'
-                        sh './mvnw -B -ntp pmd:check'
-                    }
-                }
-
                 stage('CPD - Duplicacao de codigo') {
                     steps {
                         echo 'Verificando duplicacao de codigo com PMD CPD...'
-                        sh './mvnw -B -ntp pmd:cpd pmd:cpd-check'
+                        sh './mvnw -B -ntp pmd:cpd-check'
                     }
 
                     post {
@@ -214,10 +207,10 @@ pipeline {
                     }
                 }
 
-                stage('SpotBugs - Relatorio') {
+                stage('SpotBugs - Analise e verificacao') {
                     steps {
-                        echo 'Executando analise estatica de bytecode com SpotBugs...'
-                        sh './mvnw -B -ntp spotbugs:spotbugs'
+                        echo 'Executando analise estatica de bytecode e verificando bugs com SpotBugs...'
+                        sh './mvnw -B -ntp spotbugs:check'
                     }
 
                     post {
@@ -236,13 +229,6 @@ pipeline {
                                 reportName: 'Relatorio SpotBugs'
                             ])
                         }
-                    }
-                }
-
-                stage('SpotBugs - Verificar violacoes') {
-                    steps {
-                        echo 'Verificando bugs encontrados pelo SpotBugs...'
-                        sh './mvnw -B -ntp spotbugs:check'
                     }
                 }
 
