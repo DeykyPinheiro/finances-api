@@ -193,6 +193,13 @@ export SONAR_TOKEN='SEU_TOKEN_NOVO'
   ./mvnw compile pmd:check
   ./mvnw -Ppitest test-compile org.pitest:pitest-maven:mutationCoverage
   
+  ./mvnw test
+  target/modulith-docs/
+  
+  ./mvnw clean test
+  target/surefire-reports/
+
+  
 ```
 
 Relatórios: `target/reports/pmd.html`, `target/reports/cpd.html`, `target/reports/spotbugs.html`, `target/spotbugsXml.xml`, `target/site/jacoco/index.html` e `target/pit-reports/index.html`.

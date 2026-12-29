@@ -96,6 +96,11 @@ pipeline {
                                 allowEmptyArchive: true
                             )
 
+                            archiveArtifacts(
+                                artifacts: 'target/modulith-docs/**',
+                                allowEmptyArchive: true
+                            )
+
                             publishHTML(target: [
                                 allowMissing: true,
                                 alwaysLinkToLastBuild: true,
