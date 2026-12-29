@@ -1,6 +1,6 @@
 package com.finances.transaction.domain.model;
 
-import com.finances.transaction.domain.valueobject.Money;
+import com.finances.Money;
 import java.time.OffsetDateTime;
 import java.util.Objects;
 

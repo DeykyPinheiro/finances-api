@@ -2,7 +2,7 @@ package com.finances.transaction.infrastructure.persistence;
 
 import com.finances.transaction.domain.model.Transaction;
 import com.finances.transaction.domain.port.TransactionRepository;
-import com.finances.transaction.domain.valueobject.Money;
+import com.finances.Money;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 

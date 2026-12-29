@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.finances.transaction.domain.valueobject.Money;
+import com.finances.Money;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 

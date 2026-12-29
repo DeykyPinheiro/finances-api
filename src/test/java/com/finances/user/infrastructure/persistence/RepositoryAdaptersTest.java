@@ -10,7 +10,7 @@ import com.finances.account.infrastructure.persistence.SpringDataAccountJpaRepos
 import com.finances.shared.api.pagination.PageQuery;
 import com.finances.transaction.domain.model.Transaction;
 import com.finances.transaction.domain.model.TransactionType;
-import com.finances.transaction.domain.valueobject.Money;
+import com.finances.Money;
 import com.finances.transaction.infrastructure.persistence.SpringDataTransactionJpaRepository;
 import com.finances.transaction.infrastructure.persistence.TransactionRepositoryAdapter;
 import com.finances.user.domain.model.User;
