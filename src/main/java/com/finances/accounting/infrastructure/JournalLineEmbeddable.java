@@ -14,26 +14,30 @@ import java.util.UUID;
 @Embeddable
 class JournalLineEmbeddable {
 
-    private UUID financialEntityId;
-    private UUID accountId;
-    @Enumerated(EnumType.STRING)
-    private Side side;
-    private BigDecimal amount;
-    private String currency;
+  private UUID financialEntityId;
+  private UUID accountId;
 
-    protected JournalLineEmbeddable() {}
+  @Enumerated(EnumType.STRING)
+  private Side side;
 
-    static JournalLineEmbeddable from(FinancialEntityId entityId, JournalLine line) {
-        JournalLineEmbeddable e = new JournalLineEmbeddable();
-        e.financialEntityId = entityId.value();
-        e.accountId = line.accountId();
-        e.side = line.side();
-        e.amount = line.value().amount();
-        e.currency = line.value().currency().getCurrencyCode();
-        return e;
-    }
+  private BigDecimal amount;
+  private String currency;
 
-    JournalLine toDomain() {
-        return new JournalLine(accountId, side, new Money(amount, Currency.getInstance(currency)));
-    }
+  protected JournalLineEmbeddable() {
+    // Exigido pelo JPA.
+  }
+
+  static JournalLineEmbeddable from(FinancialEntityId entityId, JournalLine line) {
+    JournalLineEmbeddable e = new JournalLineEmbeddable();
+    e.financialEntityId = entityId.value();
+    e.accountId = line.accountId();
+    e.side = line.side();
+    e.amount = line.value().amount();
+    e.currency = line.value().currency().getCurrencyCode();
+    return e;
+  }
+
+  JournalLine toDomain() {
+    return new JournalLine(accountId, side, new Money(amount, Currency.getInstance(currency)));
+  }
 }

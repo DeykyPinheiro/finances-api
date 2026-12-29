@@ -6,13 +6,11 @@ import org.springframework.modulith.docs.Documenter;
 
 class ModularityDocumentationTests {
 
-    @Test
-    void generatesModuleDocumentation() {
+  @Test
+  void generatesModuleDocumentation() {
 
-        var modules = ApplicationModules.of(Application.class);
+    var modules = ApplicationModules.of(Application.class);
 
-        new Documenter(modules)
-                .writeModulesAsPlantUml()
-                .writeIndividualModulesAsPlantUml();
-    }
+    new Documenter(modules).writeModulesAsPlantUml().writeIndividualModulesAsPlantUml();
+  }
 }

@@ -20,69 +20,88 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class Ledger {
 
-    public record NewEntry(LocalDate date, String description, String idempotencyKey, List<JournalLine> lines) {}
-
-    private final AccountRepository accounts;
-    private final JournalEntryRepository entries;
-
-    public Ledger(AccountRepository accounts, JournalEntryRepository entries) {
-        this.accounts = accounts;
-        this.entries = entries;
+  public record NewEntry(
+      LocalDate date, String description, String idempotencyKey, List<JournalLine> lines) {
+    public NewEntry {
+      lines = List.copyOf(lines);
     }
+  }
 
-    public JournalEntry post(FinancialEntityId entityId, NewEntry command) {
-        // o mesmo lock do plano de contas serializa lançamentos, desativações e reprocessamentos
-        accounts.lockChart(entityId);
-        var existing = entries.findByIdempotencyKey(entityId, command.idempotencyKey());
-        if (existing.isPresent()) {
-            return requireSameRequest(existing.get(), command);
-        }
-        JournalEntry entry = JournalEntry.post(entityId, command.date(), Instant.now(),
-                command.description(), command.idempotencyKey(), command.lines());
-        requirePostableAccounts(entityId, entry.lines());
-        entries.add(entry);
-        return entry;
-    }
+  private final AccountRepository accounts;
+  private final JournalEntryRepository entries;
 
-    /** Não exige conta ativa: um erro precisa poder ser estornado mesmo após a desativação. */
-    public JournalEntry reverse(FinancialEntityId entityId, UUID entryId, LocalDate date, String reason,
-                                String idempotencyKey) {
-        accounts.lockChart(entityId);
-        var existing = entries.findByIdempotencyKey(entityId, idempotencyKey);
-        if (existing.isPresent()) {
-            if (!existing.get().reversalOf().equals(java.util.Optional.of(entryId))) {
-                throw new AccountingException("Failed to reuse idempotency key with a different request");
-            }
-            return existing.get();
-        }
-        JournalEntry original = entries.findById(entityId, entryId)
-                .orElseThrow(() -> new AccountingException("Failed to find journal entry"));
-        if (entries.isReversed(entityId, entryId)) {
-            throw new AccountingException("Failed to reverse an already reversed journal entry");
-        }
-        JournalEntry reversal = original.reverse(date, Instant.now(), reason, idempotencyKey);
-        entries.add(reversal);
-        return reversal;
-    }
+  public Ledger(AccountRepository accounts, JournalEntryRepository entries) {
+    this.accounts = accounts;
+    this.entries = entries;
+  }
 
-    private JournalEntry requireSameRequest(JournalEntry entry, NewEntry command) {
-        boolean same = entry.reversalOf().isEmpty()
-                && entry.entryDate().equals(command.date())
-                && entry.description().equals(command.description())
-                && entry.lines().equals(command.lines());
-        if (!same) {
-            throw new AccountingException("Failed to reuse idempotency key with a different request");
-        }
-        return entry;
+  public JournalEntry post(FinancialEntityId entityId, NewEntry command) {
+    // o mesmo lock do plano de contas serializa lançamentos, desativações e reprocessamentos
+    accounts.lockChart(entityId);
+    var existing = entries.findByIdempotencyKey(entityId, command.idempotencyKey());
+    if (existing.isPresent()) {
+      return requireSameRequest(existing.get(), command);
     }
+    JournalEntry entry =
+        JournalEntry.post(
+            entityId,
+            command.date(),
+            Instant.now(),
+            command.description(),
+            command.idempotencyKey(),
+            command.lines());
+    requirePostableAccounts(entityId, entry.lines());
+    entries.add(entry);
+    return entry;
+  }
 
-    private void requirePostableAccounts(FinancialEntityId entityId, List<JournalLine> lines) {
-        Set<UUID> postable = accounts.findAll(entityId).stream()
-                .filter(Account::canReceiveEntries)
-                .map(Account::id)
-                .collect(Collectors.toSet());
-        if (!lines.stream().allMatch(line -> postable.contains(line.accountId()))) {
-            throw new AccountingException("Failed to post entry to a non postable account");
-        }
+  /** Não exige conta ativa: um erro precisa poder ser estornado mesmo após a desativação. */
+  public JournalEntry reverse(
+      FinancialEntityId entityId,
+      UUID entryId,
+      LocalDate date,
+      String reason,
+      String idempotencyKey) {
+    accounts.lockChart(entityId);
+    var existing = entries.findByIdempotencyKey(entityId, idempotencyKey);
+    if (existing.isPresent()) {
+      if (!existing.get().reversalOf().equals(java.util.Optional.of(entryId))) {
+        throw new AccountingException("Failed to reuse idempotency key with a different request");
+      }
+      return existing.get();
     }
+    JournalEntry original =
+        entries
+            .findById(entityId, entryId)
+            .orElseThrow(() -> new AccountingException("Failed to find journal entry"));
+    if (entries.isReversed(entityId, entryId)) {
+      throw new AccountingException("Failed to reverse an already reversed journal entry");
+    }
+    JournalEntry reversal = original.reverse(date, Instant.now(), reason, idempotencyKey);
+    entries.add(reversal);
+    return reversal;
+  }
+
+  private JournalEntry requireSameRequest(JournalEntry entry, NewEntry command) {
+    boolean same =
+        entry.reversalOf().isEmpty()
+            && entry.entryDate().equals(command.date())
+            && entry.description().equals(command.description())
+            && entry.lines().equals(command.lines());
+    if (!same) {
+      throw new AccountingException("Failed to reuse idempotency key with a different request");
+    }
+    return entry;
+  }
+
+  private void requirePostableAccounts(FinancialEntityId entityId, List<JournalLine> lines) {
+    Set<UUID> postable =
+        accounts.findAll(entityId).stream()
+            .filter(Account::canReceiveEntries)
+            .map(Account::id)
+            .collect(Collectors.toSet());
+    if (!lines.stream().allMatch(line -> postable.contains(line.accountId()))) {
+      throw new AccountingException("Failed to post entry to a non postable account");
+    }
+  }
 }

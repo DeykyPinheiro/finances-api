@@ -1,3 +1,6 @@
 package com.finances.accounting.domain;
 
-public enum Nature { DEBIT, CREDIT }
+public enum Nature {
+  DEBIT,
+  CREDIT
+}

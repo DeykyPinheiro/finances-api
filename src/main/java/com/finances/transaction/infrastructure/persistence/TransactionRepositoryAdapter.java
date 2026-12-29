@@ -1,8 +1,9 @@
 package com.finances.transaction.infrastructure.persistence;
 
+import com.finances.Money;
 import com.finances.transaction.domain.model.Transaction;
 import com.finances.transaction.domain.port.TransactionRepository;
-import com.finances.Money;
+import java.util.Currency;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -38,7 +39,7 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
         entity.getId(),
         entity.getAccountId(),
         entity.getTransactionType(),
-        new Money(entity.getAmount()),
+        new Money(entity.getAmount(), Currency.getInstance("BRL")),
         entity.getDescription(),
         entity.getCreationDate(),
         entity.getDateUpdate());

@@ -6,12 +6,12 @@ import java.util.UUID;
 
 public interface JournalEntryRepository {
 
-    /** Somente inclusão: lançamento confirmado nunca é atualizado. */
-    void add(JournalEntry entry);
+  /** Somente inclusão: lançamento confirmado nunca é atualizado. */
+  void add(JournalEntry entry);
 
-    Optional<JournalEntry> findById(FinancialEntityId entityId, UUID id);
+  Optional<JournalEntry> findById(FinancialEntityId entityId, UUID id);
 
-    Optional<JournalEntry> findByIdempotencyKey(FinancialEntityId entityId, String key);
+  Optional<JournalEntry> findByIdempotencyKey(FinancialEntityId entityId, String key);
 
-    boolean isReversed(FinancialEntityId entityId, UUID id);
+  boolean isReversed(FinancialEntityId entityId, UUID id);
 }

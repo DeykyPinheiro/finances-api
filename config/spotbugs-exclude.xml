@@ -21,6 +21,16 @@
             <Class name="com.finances.transaction.infrastructure.persistence.TransactionRepositoryAdapter"/>
             <Class name="com.finances.bootstrap.security.ResourceServerConfig"/>
             <Class name="com.finances.bootstrap.security.SecurityFilter"/>
+            <Class name="com.finances.accounting.application.Ledger"/>
+            <Class name="com.finances.finance.application.Operations"/>
         </Or>
+    </Match>
+    <!--
+        Coluna NOT NULL usada pelo Hibernate na FK composta de journal_line.
+    -->
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.finances.accounting.infrastructure.JournalLineEmbeddable"/>
+        <Field name="financialEntityId"/>
     </Match>
 </FindBugsFilter>

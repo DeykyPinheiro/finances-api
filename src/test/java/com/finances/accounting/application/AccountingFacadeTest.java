@@ -1,0 +1,86 @@
+package com.finances.accounting.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.finances.FinancialEntityId;
+import com.finances.Money;
+import com.finances.accounting.api.AccountCategory;
+import com.finances.accounting.api.EntryRequest;
+import com.finances.accounting.domain.Account;
+import com.finances.accounting.domain.AccountRepository;
+import com.finances.accounting.domain.AccountType;
+import com.finances.accounting.domain.JournalEntry;
+import com.finances.accounting.domain.JournalLine;
+import com.finances.accounting.domain.Nature;
+import com.finances.accounting.domain.Side;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class AccountingFacadeTest {
+
+  private final AccountRepository accounts = mock(AccountRepository.class);
+  private final Ledger ledger = mock(Ledger.class);
+  private final AccountingFacade facade = new AccountingFacade(accounts, ledger);
+  private final FinancialEntityId entityId = new FinancialEntityId(UUID.randomUUID());
+
+  @Test
+  void mapsAccountCategoriesAndPostsEntry() {
+    UUID assetId = UUID.randomUUID();
+    UUID revenueId = UUID.randomUUID();
+    when(accounts.findAll(entityId))
+        .thenReturn(
+            List.of(
+                new Account(
+                    assetId,
+                    entityId,
+                    null,
+                    "1.1",
+                    "Caixa",
+                    AccountType.ASSET,
+                    Nature.DEBIT,
+                    true,
+                    true),
+                new Account(
+                    revenueId,
+                    entityId,
+                    null,
+                    "3.1",
+                    "Salário",
+                    AccountType.REVENUE,
+                    Nature.CREDIT,
+                    true,
+                    true)));
+
+    Map<UUID, AccountCategory> categories = facade.accountCategories(entityId);
+    assertThat(categories)
+        .containsEntry(assetId, AccountCategory.ASSET)
+        .containsEntry(revenueId, AccountCategory.REVENUE);
+
+    LocalDate date = LocalDate.of(2026, 12, 29);
+    JournalEntry posted =
+        JournalEntry.post(
+            entityId,
+            date,
+            Instant.EPOCH,
+            "Salário",
+            "op-1",
+            List.of(
+                new JournalLine(assetId, Side.DEBIT, Money.brl("1000.00")),
+                new JournalLine(revenueId, Side.CREDIT, Money.brl("1000.00"))));
+    when(ledger.post(eq(entityId), any(Ledger.NewEntry.class))).thenReturn(posted);
+
+    UUID entryId =
+        facade.postEntry(
+            entityId,
+            new EntryRequest(date, "Salário", "op-1", assetId, revenueId, Money.brl("1000.00")));
+    assertThat(entryId).isEqualTo(posted.id());
+  }
+}
