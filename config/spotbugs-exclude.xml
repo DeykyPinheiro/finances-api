@@ -22,6 +22,7 @@
             <Class name="com.finances.bootstrap.security.ResourceServerConfig"/>
             <Class name="com.finances.bootstrap.security.SecurityFilter"/>
             <Class name="com.finances.accounting.application.Ledger"/>
+            <Class name="com.finances.accounting.application.LedgerQueries"/>
             <Class name="com.finances.finance.application.Operations"/>
         </Or>
     </Match>

@@ -4,11 +4,14 @@ import com.finances.FinancialEntityId;
 import com.finances.accounting.domain.Account;
 import com.finances.accounting.domain.AccountRepository;
 import com.finances.accounting.domain.AccountingException;
+import com.finances.accounting.domain.AccountingPeriod;
+import com.finances.accounting.domain.AccountingPeriodRepository;
 import com.finances.accounting.domain.JournalEntry;
 import com.finances.accounting.domain.JournalEntryRepository;
 import com.finances.accounting.domain.JournalLine;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -29,10 +32,15 @@ public class Ledger {
 
   private final AccountRepository accounts;
   private final JournalEntryRepository entries;
+  private final AccountingPeriodRepository periods;
 
-  public Ledger(AccountRepository accounts, JournalEntryRepository entries) {
+  public Ledger(
+      AccountRepository accounts,
+      JournalEntryRepository entries,
+      AccountingPeriodRepository periods) {
     this.accounts = accounts;
     this.entries = entries;
+    this.periods = periods;
   }
 
   public JournalEntry post(FinancialEntityId entityId, NewEntry command) {
@@ -42,6 +50,7 @@ public class Ledger {
     if (existing.isPresent()) {
       return requireSameRequest(existing.get(), command);
     }
+    requireOpenPeriod(entityId, command.date());
     JournalEntry entry =
         JournalEntry.post(
             entityId,
@@ -70,6 +79,7 @@ public class Ledger {
       }
       return existing.get();
     }
+    requireOpenPeriod(entityId, date);
     JournalEntry original =
         entries
             .findById(entityId, entryId)
@@ -80,6 +90,14 @@ public class Ledger {
     JournalEntry reversal = original.reverse(date, Instant.now(), reason, idempotencyKey);
     entries.add(reversal);
     return reversal;
+  }
+
+  private void requireOpenPeriod(FinancialEntityId entityId, LocalDate date) {
+    boolean closed =
+        periods.find(entityId, YearMonth.from(date)).filter(AccountingPeriod::isClosed).isPresent();
+    if (closed) {
+      throw new AccountingException("Failed to post entry in a closed accounting period");
+    }
   }
 
   private JournalEntry requireSameRequest(JournalEntry entry, NewEntry command) {

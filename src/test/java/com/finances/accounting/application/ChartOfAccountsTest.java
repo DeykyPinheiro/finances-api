@@ -106,4 +106,51 @@ class ChartOfAccountsTest {
         .isInstanceOf(AccountingException.class);
     verify(repository, times(4)).save(any(Account.class));
   }
+
+  @Test
+  void returnsAncestorsAndDescendants() {
+    Account root =
+        new Account(
+            UUID.randomUUID(),
+            entityId,
+            null,
+            "1",
+            "Ativo",
+            AccountType.ASSET,
+            Nature.DEBIT,
+            false,
+            true);
+    Account group =
+        new Account(
+            UUID.randomUUID(),
+            entityId,
+            root.id(),
+            "1.1",
+            "Circulante",
+            AccountType.ASSET,
+            Nature.DEBIT,
+            false,
+            true);
+    Account leaf =
+        new Account(
+            UUID.randomUUID(),
+            entityId,
+            group.id(),
+            "1.1.1",
+            "Caixa",
+            AccountType.ASSET,
+            Nature.DEBIT,
+            true,
+            true);
+    when(repository.findAll(entityId)).thenReturn(List.of(leaf, root, group));
+
+    assertThat(chart.ancestors(entityId, leaf.id())).containsExactly(group, root);
+    assertThat(chart.ancestors(entityId, root.id())).isEmpty();
+    assertThat(chart.descendants(entityId, root.id())).containsExactly(group, leaf);
+    assertThat(chart.descendants(entityId, leaf.id())).isEmpty();
+    assertThatThrownBy(() -> chart.ancestors(entityId, UUID.randomUUID()))
+        .isInstanceOf(AccountingException.class);
+    assertThatThrownBy(() -> chart.descendants(entityId, UUID.randomUUID()))
+        .isInstanceOf(AccountingException.class);
+  }
 }

@@ -6,12 +6,14 @@ import com.finances.FinancialEntityId;
 import com.finances.Money;
 import com.finances.accounting.domain.Account;
 import com.finances.accounting.domain.AccountType;
+import com.finances.accounting.domain.AccountingPeriod;
 import com.finances.accounting.domain.JournalEntry;
 import com.finances.accounting.domain.JournalLine;
 import com.finances.accounting.domain.Nature;
 import com.finances.accounting.domain.Side;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -55,5 +57,18 @@ class AccountingJpaEntitiesTest {
     assertThat(restored.id()).isEqualTo(entry.id());
     assertThat(restored.financialEntityId()).isEqualTo(entityId);
     assertThat(restored.lines()).isEqualTo(entry.lines());
+  }
+
+  @Test
+  void mapsAccountingPeriodEntityRoundTrip() {
+    AccountingPeriod period =
+        AccountingPeriod.closed(
+            entityId,
+            YearMonth.of(2026, 12),
+            Instant.parse("2026-12-31T23:59:59Z"),
+            "Encerramento mensal");
+
+    AccountingPeriod restored = AccountingPeriodJpaEntity.from(period).toDomain();
+    assertThat(restored).isEqualTo(period);
   }
 }

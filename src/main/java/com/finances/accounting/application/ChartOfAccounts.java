@@ -6,6 +6,7 @@ import com.finances.accounting.domain.AccountRepository;
 import com.finances.accounting.domain.AccountType;
 import com.finances.accounting.domain.AccountingException;
 import com.finances.accounting.domain.Nature;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,45 @@ public class ChartOfAccounts {
   @Transactional(readOnly = true)
   public List<Node> tree(FinancialEntityId entityId) {
     return childrenOf(null, repository.findAll(entityId));
+  }
+
+  @Transactional(readOnly = true)
+  public List<Account> ancestors(FinancialEntityId entityId, UUID accountId) {
+    Map<UUID, Account> accounts =
+        repository.findAll(entityId).stream()
+            .collect(Collectors.toMap(Account::id, Function.identity()));
+    Account current = require(accounts, accountId);
+    List<Account> result = new ArrayList<>();
+    for (UUID parentId = current.parentId();
+        parentId != null;
+        parentId = require(accounts, parentId).parentId()) {
+      Account parent = require(accounts, parentId);
+      result.add(parent);
+    }
+    return List.copyOf(result);
+  }
+
+  @Transactional(readOnly = true)
+  public List<Account> descendants(FinancialEntityId entityId, UUID accountId) {
+    List<Account> all = repository.findAll(entityId);
+    Map<UUID, Account> byId =
+        all.stream().collect(Collectors.toMap(Account::id, Function.identity()));
+    require(byId, accountId);
+    List<Account> result = new ArrayList<>();
+    collectDescendants(accountId, all, result);
+    return List.copyOf(result);
+  }
+
+  private void collectDescendants(UUID parentId, List<Account> all, List<Account> target) {
+    List<Account> children =
+        all.stream()
+            .filter(a -> parentId.equals(a.parentId()))
+            .sorted(Comparator.comparing(Account::code))
+            .toList();
+    for (Account child : children) {
+      target.add(child);
+      collectDescendants(child.id(), all, target);
+    }
   }
 
   private List<Node> childrenOf(UUID parentId, List<Account> all) {

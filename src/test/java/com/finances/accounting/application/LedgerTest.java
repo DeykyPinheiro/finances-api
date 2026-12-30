@@ -14,6 +14,8 @@ import com.finances.accounting.domain.Account;
 import com.finances.accounting.domain.AccountRepository;
 import com.finances.accounting.domain.AccountType;
 import com.finances.accounting.domain.AccountingException;
+import com.finances.accounting.domain.AccountingPeriod;
+import com.finances.accounting.domain.AccountingPeriodRepository;
 import com.finances.accounting.domain.JournalEntry;
 import com.finances.accounting.domain.JournalEntryRepository;
 import com.finances.accounting.domain.JournalLine;
@@ -21,6 +23,7 @@ import com.finances.accounting.domain.Nature;
 import com.finances.accounting.domain.Side;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,7 +33,8 @@ class LedgerTest {
 
   private final AccountRepository accounts = mock(AccountRepository.class);
   private final JournalEntryRepository entries = mock(JournalEntryRepository.class);
-  private final Ledger ledger = new Ledger(accounts, entries);
+  private final AccountingPeriodRepository periods = mock(AccountingPeriodRepository.class);
+  private final Ledger ledger = new Ledger(accounts, entries, periods);
   private final FinancialEntityId entity = new FinancialEntityId(UUID.randomUUID());
   private final LocalDate date = LocalDate.of(2026, 12, 29);
   private final UUID debitId = UUID.randomUUID();
@@ -106,5 +110,23 @@ class LedgerTest {
 
     assertThatThrownBy(() -> ledger.reverse(entity, UUID.randomUUID(), date, "Estorno", "rev-3"))
         .isInstanceOf(AccountingException.class);
+  }
+
+  @Test
+  void blocksPostAndReverseInClosedPeriod() {
+    AccountingPeriod closed =
+        AccountingPeriod.closed(entity, YearMonth.from(date), Instant.EPOCH, "Fechamento mensal");
+    when(periods.find(entity, YearMonth.from(date))).thenReturn(Optional.of(closed));
+
+    var command = new Ledger.NewEntry(date, "Compra", "k-closed", lines);
+    assertThatThrownBy(() -> ledger.post(entity, command))
+        .isInstanceOf(AccountingException.class)
+        .hasMessageContaining("closed accounting period");
+
+    assertThatThrownBy(() -> ledger.reverse(entity, UUID.randomUUID(), date, "Estorno", "r-closed"))
+        .isInstanceOf(AccountingException.class)
+        .hasMessageContaining("closed accounting period");
+
+    verify(entries, never()).add(any());
   }
 }
