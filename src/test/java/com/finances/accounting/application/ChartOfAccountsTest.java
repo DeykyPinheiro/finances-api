@@ -26,6 +26,7 @@ class ChartOfAccountsTest {
 
   @Test
   void createsAccountsWithDefaultAndExplicitNature() {
+    when(repository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
     Account root =
         chart.create(
             entityId,

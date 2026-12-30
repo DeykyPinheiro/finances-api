@@ -37,7 +37,7 @@ class JpaAccountRepository implements AccountRepository {
   }
 
   @Override
-  public void save(Account account) {
-    entityManager.merge(AccountJpaEntity.from(account));
+  public Account save(Account account) {
+    return entityManager.merge(AccountJpaEntity.from(account)).toDomain();
   }
 }

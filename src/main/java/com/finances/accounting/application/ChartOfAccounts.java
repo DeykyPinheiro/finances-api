@@ -60,8 +60,7 @@ public class ChartOfAccounts {
             nature,
             command.analytical(),
             true);
-    repository.save(account);
-    return account;
+    return repository.save(account);
   }
 
   public void move(FinancialEntityId entityId, UUID accountId, UUID newParentId) {

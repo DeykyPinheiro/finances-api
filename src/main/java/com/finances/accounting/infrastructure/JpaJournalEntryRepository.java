@@ -11,6 +11,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JpaJournalEntryRepository implements JournalEntryRepository {
 
+  private static final String BY_ID =
+      "from JournalEntryJpaEntity e where e.financialEntityId = :entity and e.id = :value";
+  private static final String BY_IDEMPOTENCY_KEY =
+      "from JournalEntryJpaEntity e where e.financialEntityId = :entity and e.idempotencyKey = :value";
+  private static final String BY_REVERSAL_OF =
+      "from JournalEntryJpaEntity e where e.financialEntityId = :entity and e.reversalOf = :value";
+
   private final EntityManager entityManager;
 
   JpaJournalEntryRepository(EntityManager entityManager) {
@@ -24,26 +31,22 @@ class JpaJournalEntryRepository implements JournalEntryRepository {
 
   @Override
   public Optional<JournalEntry> findById(FinancialEntityId entityId, UUID id) {
-    return find("e.id", entityId, id);
+    return find(BY_ID, entityId, id);
   }
 
   @Override
   public Optional<JournalEntry> findByIdempotencyKey(FinancialEntityId entityId, String key) {
-    return find("e.idempotencyKey", entityId, key);
+    return find(BY_IDEMPOTENCY_KEY, entityId, key);
   }
 
   @Override
   public boolean isReversed(FinancialEntityId entityId, UUID id) {
-    return find("e.reversalOf", entityId, id).isPresent();
+    return find(BY_REVERSAL_OF, entityId, id).isPresent();
   }
 
-  private Optional<JournalEntry> find(String field, FinancialEntityId entityId, Object value) {
+  private Optional<JournalEntry> find(String query, FinancialEntityId entityId, Object value) {
     return entityManager
-        .createQuery(
-            "from JournalEntryJpaEntity e where e.financialEntityId = :entity and "
-                + field
-                + " = :value",
-            JournalEntryJpaEntity.class)
+        .createQuery(query, JournalEntryJpaEntity.class)
         .setParameter("entity", entityId.value())
         .setParameter("value", value)
         .getResultStream()

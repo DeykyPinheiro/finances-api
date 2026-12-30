@@ -97,6 +97,34 @@ class AccountAndJournalDomainTest {
     assertThatThrownBy(
             () ->
                 new Account(
+                    id, entityId, null, "", "Caixa", AccountType.ASSET, Nature.DEBIT, true, true))
+        .isInstanceOf(AccountingException.class);
+    assertThatThrownBy(
+            () ->
+                new Account(
+                    id, entityId, null, ".1", "Caixa", AccountType.ASSET, Nature.DEBIT, true, true))
+        .isInstanceOf(AccountingException.class);
+    assertThatThrownBy(
+            () ->
+                new Account(
+                    id, entityId, null, "1.", "Caixa", AccountType.ASSET, Nature.DEBIT, true, true))
+        .isInstanceOf(AccountingException.class);
+    assertThatThrownBy(
+            () ->
+                new Account(
+                    id,
+                    entityId,
+                    null,
+                    "1..2",
+                    "Caixa",
+                    AccountType.ASSET,
+                    Nature.DEBIT,
+                    true,
+                    true))
+        .isInstanceOf(AccountingException.class);
+    assertThatThrownBy(
+            () ->
+                new Account(
                     id, entityId, null, "1.1", " ", AccountType.ASSET, Nature.DEBIT, true, true))
         .isInstanceOf(AccountingException.class);
     assertThatThrownBy(

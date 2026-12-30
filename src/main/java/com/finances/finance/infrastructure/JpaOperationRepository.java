@@ -11,6 +11,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JpaOperationRepository implements OperationRepository {
 
+  private static final String BY_ID =
+      "from OperationJpaEntity o where o.financialEntityId = :entity and o.id = :value";
+  private static final String BY_JOURNAL_ENTRY =
+      "from OperationJpaEntity o where o.financialEntityId = :entity and o.journalEntryId = :value";
+
   private final EntityManager entityManager;
 
   JpaOperationRepository(EntityManager entityManager) {
@@ -24,21 +29,17 @@ class JpaOperationRepository implements OperationRepository {
 
   @Override
   public Optional<Operation> findById(FinancialEntityId entityId, UUID id) {
-    return find("o.id", entityId, id);
+    return find(BY_ID, entityId, id);
   }
 
   @Override
   public Optional<Operation> findByJournalEntry(FinancialEntityId entityId, UUID journalEntryId) {
-    return find("o.journalEntryId", entityId, journalEntryId);
+    return find(BY_JOURNAL_ENTRY, entityId, journalEntryId);
   }
 
-  private Optional<Operation> find(String field, FinancialEntityId entityId, UUID value) {
+  private Optional<Operation> find(String query, FinancialEntityId entityId, UUID value) {
     return entityManager
-        .createQuery(
-            "from OperationJpaEntity o where o.financialEntityId = :entity and "
-                + field
-                + " = :value",
-            OperationJpaEntity.class)
+        .createQuery(query, OperationJpaEntity.class)
         .setParameter("entity", entityId.value())
         .setParameter("value", value)
         .getResultStream()

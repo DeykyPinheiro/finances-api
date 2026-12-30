@@ -9,5 +9,5 @@ public interface AccountRepository {
 
   List<Account> findAll(FinancialEntityId entityId);
 
-  void save(Account account);
+  Account save(Account account);
 }

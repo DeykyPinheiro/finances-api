@@ -21,7 +21,7 @@ public record Account(
     Objects.requireNonNull(entityId);
     Objects.requireNonNull(type);
     Objects.requireNonNull(nature);
-    if (code == null || !code.matches("\\d+(\\.\\d+)*") || code.length() > 40) {
+    if (!isValidCode(code)) {
       throw new AccountingException("Failed to validate account code");
     }
     if (name == null || name.isBlank() || name.length() > 120) {
@@ -52,5 +52,23 @@ public record Account(
 
   public Account deactivated() {
     return new Account(id, entityId, parentId, code, name, type, nature, analytical, false);
+  }
+
+  private static boolean isValidCode(String code) {
+    if (code == null || code.isEmpty() || code.length() > 40) {
+      return false;
+    }
+    boolean expectDigit = true;
+    for (int i = 0; i < code.length(); i++) {
+      char c = code.charAt(i);
+      if (c >= '0' && c <= '9') {
+        expectDigit = false;
+      } else if (c == '.' && !expectDigit) {
+        expectDigit = true;
+      } else {
+        return false;
+      }
+    }
+    return !expectDigit;
   }
 }
