@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.finances</groupId>
-    <artifactId>demo</artifactId>
+    <artifactId>finances-api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>finances-api</name>
-    <description>Demo project for Spring Boot</description>
+    <description>API financeira modular</description>
     <properties>
         <java.version>17</java.version>
         <!-- PMD 7.17 (padrão do plugin 3.28) não lê bytecode do JDK 26 -->

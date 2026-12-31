@@ -13,7 +13,7 @@ FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
-COPY --from=build /app/target/demo-0.0.1-SNAPSHOT.jar /app/app.jar
+COPY --from=build /app/target/finances-api-0.0.1-SNAPSHOT.jar /app/app.jar
 
 # Keystore JWT vem do projeto (src/main/resources/keys/keystore.jks). Nao e gerado no build:
 # se o arquivo nao estiver no contexto, o build falha aqui em vez de criar uma chave nova.

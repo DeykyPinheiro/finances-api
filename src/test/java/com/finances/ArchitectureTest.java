@@ -13,6 +13,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import org.springframework.web.bind.annotation.RestController;
 
 @AnalyzeClasses(
     packages = ArchitectureTest.BASE,
@@ -41,8 +42,8 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(
-              "..application..",
-              "..infrastructure..",
+              BASE + "..application..",
+              BASE + "..infrastructure..",
               "org.springframework..",
               "jakarta.persistence..",
               "com.fasterxml..",
@@ -56,7 +57,29 @@ class ArchitectureTest {
           .resideInAPackage("..application..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("..infrastructure..")
+          .resideInAPackage(BASE + "..infrastructure..")
+          .allowEmptyShould(true);
+
+  @ArchTest
+  static final ArchRule entradasDelegamParaAplicacao =
+      classes()
+          .that()
+          .areAnnotatedWith(RestController.class)
+          .and()
+          .resideInAPackage(BASE + "..infrastructure.web..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage(BASE + "..application..")
+          .allowEmptyShould(true);
+
+  @ArchTest
+  static final ArchRule entradasNaoAcessamDominioNemInfraestrutura =
+      noClasses()
+          .that()
+          .areAnnotatedWith(RestController.class)
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(BASE + "..domain..", BASE + "..infrastructure..")
           .allowEmptyShould(true);
 
   @ArchTest
@@ -66,7 +89,8 @@ class ArchitectureTest {
           .resideInAPackage("..api..")
           .should()
           .dependOnClassesThat()
-          .resideInAnyPackage("..domain..", "..application..", "..infrastructure..")
+          .resideInAnyPackage(
+              BASE + "..domain..", BASE + "..application..", BASE + "..infrastructure..")
           .allowEmptyShould(true);
 
   @ArchTest
