@@ -10,6 +10,8 @@ public interface ObligationRepository {
 
   Optional<Obligation> findById(FinancialEntityId entityId, UUID id);
 
+  Optional<Obligation> findByIdForUpdate(FinancialEntityId entityId, UUID id);
+
   Optional<Obligation> findByIdempotencyKey(FinancialEntityId entityId, String key);
 
   List<Obligation> findByDuePeriod(FinancialEntityId entityId, LocalDate from, LocalDate to);

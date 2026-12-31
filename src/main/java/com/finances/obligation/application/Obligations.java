@@ -120,6 +120,23 @@ public class Obligations implements ObligationPort {
     cancel(entityId, obligationId, reason);
   }
 
+  @Override
+  public ObligationPort.SettlementContext settlementContext(
+      FinancialEntityId entityId, UUID obligationId) {
+    Obligation obligation = requireForUpdate(entityId, obligationId);
+    if (obligation.cancellation().isPresent()) {
+      throw new ObligationException("Failed to settle a cancelled obligation");
+    }
+    return settlementContext(obligation);
+  }
+
+  @Override
+  public void recordSettlement(
+      FinancialEntityId entityId, UUID obligationId, Money amount, LocalDate settlementDate) {
+    Obligation obligation = requireForUpdate(entityId, obligationId);
+    repository.save(obligation.recordSettlement(amount, settlementDate));
+  }
+
   public Obligation cancel(FinancialEntityId entityId, UUID id, String reason) {
     Obligation obligation = require(entityId, id);
     return repository.save(obligation.cancel(Instant.now(), reason));
@@ -149,6 +166,19 @@ public class Obligations implements ObligationPort {
     return repository
         .findById(entityId, id)
         .orElseThrow(() -> new ObligationException("Failed to find obligation"));
+  }
+
+  private Obligation requireForUpdate(FinancialEntityId entityId, UUID id) {
+    return repository
+        .findByIdForUpdate(entityId, id)
+        .orElseThrow(() -> new ObligationException("Failed to find obligation"));
+  }
+
+  private static ObligationPort.SettlementContext settlementContext(Obligation obligation) {
+    return new ObligationPort.SettlementContext(
+        ObligationPort.Direction.valueOf(obligation.direction().name()),
+        obligation.currentTotal(),
+        obligation.pendingBalance());
   }
 
   private static Obligation requireSameRequest(Obligation existing, NewObligation command) {

@@ -4,6 +4,7 @@ import com.finances.FinancialEntityId;
 import com.finances.obligation.domain.Obligation;
 import com.finances.obligation.domain.ObligationRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,16 @@ class JpaObligationRepository implements ObligationRepository {
   @Override
   public Optional<Obligation> findById(FinancialEntityId entityId, UUID id) {
     return findSingle(BY_ID, entityId, id);
+  }
+
+  @Override
+  public Optional<Obligation> findByIdForUpdate(FinancialEntityId entityId, UUID id) {
+    ObligationJpaEntity entity =
+        entityManager.find(ObligationJpaEntity.class, id, LockModeType.PESSIMISTIC_WRITE);
+    if (entity == null || !entity.financialEntityId().equals(entityId.value())) {
+      return Optional.empty();
+    }
+    return Optional.of(entity.toDomain());
   }
 
   @Override

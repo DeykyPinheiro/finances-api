@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "journal_entry")
+@Table(name = "journal_entry", schema = "accounting")
 class JournalEntryJpaEntity {
 
   @Id private UUID id;
@@ -28,7 +28,10 @@ class JournalEntryJpaEntity {
   private UUID reversalOf;
 
   @ElementCollection
-  @CollectionTable(name = "journal_line", joinColumns = @JoinColumn(name = "entry_id"))
+  @CollectionTable(
+      name = "journal_line",
+      schema = "accounting",
+      joinColumns = @JoinColumn(name = "entry_id"))
   @OrderColumn(name = "line_number")
   private List<JournalLineEmbeddable> lines = new ArrayList<>();
 

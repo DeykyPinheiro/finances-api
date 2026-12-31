@@ -26,6 +26,8 @@
             <Class name="com.finances.finance.application.Operations"/>
             <Class name="com.finances.obligation.application.Obligations"/>
             <Class name="com.finances.installments.application.InstallmentPlans"/>
+            <Class name="com.finances.installments.application.Installments"/>
+            <Class name="com.finances.settlements.application.Settlements"/>
         </Or>
     </Match>
     <!--

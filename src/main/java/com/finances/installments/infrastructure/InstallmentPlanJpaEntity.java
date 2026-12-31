@@ -16,7 +16,7 @@ import java.util.Currency;
 import java.util.UUID;
 
 @Entity
-@Table(name = "installment_plan")
+@Table(name = "installment_plan", schema = "installments")
 @SuppressWarnings("PMD.TooManyFields")
 class InstallmentPlanJpaEntity {
 

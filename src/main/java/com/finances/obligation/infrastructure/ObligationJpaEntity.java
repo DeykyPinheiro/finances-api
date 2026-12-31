@@ -16,7 +16,7 @@ import java.util.Currency;
 import java.util.UUID;
 
 @Entity
-@Table(name = "obligation")
+@Table(name = "obligation", schema = "obligation")
 @SuppressWarnings("PMD.TooManyFields")
 class ObligationJpaEntity {
 
@@ -85,5 +85,9 @@ class ObligationJpaEntity {
             lastSettlementDate),
         cancellation,
         idempotencyKey);
+  }
+
+  UUID financialEntityId() {
+    return financialEntityId;
   }
 }

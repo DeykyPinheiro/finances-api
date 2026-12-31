@@ -16,7 +16,7 @@ import java.util.Currency;
 import java.util.UUID;
 
 @Entity
-@Table(name = "financial_operation")
+@Table(name = "financial_operation", schema = "finance")
 class OperationJpaEntity {
 
   @Id private UUID id;

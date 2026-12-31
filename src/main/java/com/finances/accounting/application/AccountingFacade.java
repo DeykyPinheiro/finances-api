@@ -4,12 +4,11 @@ import com.finances.FinancialEntityId;
 import com.finances.accounting.api.AccountCategory;
 import com.finances.accounting.api.AccountingPort;
 import com.finances.accounting.api.EntryRequest;
+import com.finances.accounting.api.EntrySide;
 import com.finances.accounting.domain.Account;
 import com.finances.accounting.domain.AccountRepository;
 import com.finances.accounting.domain.JournalEntry;
 import com.finances.accounting.domain.JournalLine;
-import com.finances.accounting.domain.Side;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -47,9 +46,16 @@ public class AccountingFacade implements AccountingPort {
                 request.date(),
                 request.description(),
                 request.idempotencyKey(),
-                List.of(
-                    new JournalLine(request.debitAccountId(), Side.DEBIT, request.amount()),
-                    new JournalLine(request.creditAccountId(), Side.CREDIT, request.amount()))));
+                request.lines().stream()
+                    .map(
+                        line ->
+                            new JournalLine(
+                                line.accountId(),
+                                line.side() == EntrySide.DEBIT
+                                    ? com.finances.accounting.domain.Side.DEBIT
+                                    : com.finances.accounting.domain.Side.CREDIT,
+                                line.amount()))
+                    .toList()));
     return entry.id();
   }
 }

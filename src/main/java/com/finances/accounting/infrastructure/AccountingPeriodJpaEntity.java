@@ -13,7 +13,7 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 @Entity
-@Table(name = "accounting_period")
+@Table(name = "accounting_period", schema = "accounting")
 class AccountingPeriodJpaEntity {
 
   @Id private UUID id;

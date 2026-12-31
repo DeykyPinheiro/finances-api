@@ -1,0 +1,22 @@
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS transactions;
+CREATE SCHEMA IF NOT EXISTS accounting;
+CREATE SCHEMA IF NOT EXISTS finance;
+CREATE SCHEMA IF NOT EXISTS obligation;
+CREATE SCHEMA IF NOT EXISTS installments;
+CREATE SCHEMA IF NOT EXISTS settlements;
+
+ALTER TABLE public.users SET SCHEMA auth;
+ALTER TABLE public.transaction SET SCHEMA transactions;
+ALTER TABLE public.account SET SCHEMA accounting;
+ALTER TABLE public.accounting_period SET SCHEMA accounting;
+ALTER TABLE public.journal_entry SET SCHEMA accounting;
+ALTER TABLE public.journal_line SET SCHEMA accounting;
+ALTER TABLE public.financial_operation SET SCHEMA finance;
+ALTER TABLE public.obligation SET SCHEMA obligation;
+ALTER TABLE public.installment_plan SET SCHEMA installments;
+ALTER TABLE public.installment SET SCHEMA installments;
+ALTER TABLE public.installment_advance SET SCHEMA installments;
+ALTER TABLE public.installment_advance_item SET SCHEMA installments;
+ALTER TABLE public.settlement SET SCHEMA settlements;
+ALTER TABLE public.settlement_allocation SET SCHEMA settlements;

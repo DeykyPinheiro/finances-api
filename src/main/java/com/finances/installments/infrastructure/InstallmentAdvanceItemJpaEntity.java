@@ -6,7 +6,7 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 
 @Entity
-@Table(name = "installment_advance_item")
+@Table(name = "installment_advance_item", schema = "installments")
 class InstallmentAdvanceItemJpaEntity {
 
   @Id private UUID id;

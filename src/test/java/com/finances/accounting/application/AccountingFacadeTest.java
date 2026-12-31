@@ -9,7 +9,9 @@ import static org.mockito.Mockito.when;
 import com.finances.FinancialEntityId;
 import com.finances.Money;
 import com.finances.accounting.api.AccountCategory;
+import com.finances.accounting.api.EntryLineRequest;
 import com.finances.accounting.api.EntryRequest;
+import com.finances.accounting.api.EntrySide;
 import com.finances.accounting.domain.Account;
 import com.finances.accounting.domain.AccountRepository;
 import com.finances.accounting.domain.AccountType;
@@ -82,5 +84,44 @@ class AccountingFacadeTest {
             entityId,
             new EntryRequest(date, "Salário", "op-1", assetId, revenueId, Money.brl("1000.00")));
     assertThat(entryId).isEqualTo(posted.id());
+  }
+
+  @Test
+  void mapsMultipleApiLinesToOneJournalEntry() {
+    UUID cashId = UUID.randomUUID();
+    UUID firstLiabilityId = UUID.randomUUID();
+    UUID secondLiabilityId = UUID.randomUUID();
+    LocalDate date = LocalDate.of(2027, 1, 10);
+    JournalEntry posted =
+        JournalEntry.post(
+            entityId,
+            date,
+            Instant.EPOCH,
+            "Pagamento de obrigações",
+            "settlement-1",
+            List.of(
+                new JournalLine(firstLiabilityId, Side.DEBIT, Money.brl("40.00")),
+                new JournalLine(secondLiabilityId, Side.DEBIT, Money.brl("60.00")),
+                new JournalLine(cashId, Side.CREDIT, Money.brl("100.00"))));
+    when(ledger.post(eq(entityId), any(Ledger.NewEntry.class))).thenReturn(posted);
+    EntryRequest request =
+        new EntryRequest(
+            date,
+            "Pagamento de obrigações",
+            "settlement-1",
+            List.of(
+                new EntryLineRequest(firstLiabilityId, EntrySide.DEBIT, Money.brl("40.00")),
+                new EntryLineRequest(secondLiabilityId, EntrySide.DEBIT, Money.brl("60.00")),
+                new EntryLineRequest(cashId, EntrySide.CREDIT, Money.brl("100.00"))));
+
+    assertThat(facade.postEntry(entityId, request)).isEqualTo(posted.id());
+    org.mockito.ArgumentCaptor<Ledger.NewEntry> command =
+        org.mockito.ArgumentCaptor.forClass(Ledger.NewEntry.class);
+    org.mockito.Mockito.verify(ledger).post(eq(entityId), command.capture());
+    assertThat(command.getValue().lines())
+        .containsExactly(
+            new JournalLine(firstLiabilityId, Side.DEBIT, Money.brl("40.00")),
+            new JournalLine(secondLiabilityId, Side.DEBIT, Money.brl("60.00")),
+            new JournalLine(cashId, Side.CREDIT, Money.brl("100.00")));
   }
 }

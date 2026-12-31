@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.finances.FinancialEntityId;
 import com.finances.Money;
 import com.finances.finance.api.OperationLookup;
+import com.finances.obligation.api.ObligationPort;
 import com.finances.obligation.domain.Obligation;
 import com.finances.obligation.domain.ObligationDirection;
 import com.finances.obligation.domain.ObligationException;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class ObligationsTest {
 
@@ -90,6 +92,30 @@ class ObligationsTest {
 
     assertThatThrownBy(() -> service.create(entityId, command))
         .isInstanceOf(ObligationException.class);
+  }
+
+  @Test
+  void exposesLockedSettlementContextAndRecordsPartialSettlement() {
+    UUID id = UUID.randomUUID();
+    Obligation open =
+        Obligation.create(
+            new Obligation.Metadata(
+                id, entityId, ObligationDirection.PAYABLE, "Aluguel", null, accrual, due),
+            Money.brl("100.00"),
+            "settle-me");
+    when(repository.findByIdForUpdate(entityId, id)).thenReturn(Optional.of(open));
+    when(repository.save(any(Obligation.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    ObligationPort.SettlementContext context = service.settlementContext(entityId, id);
+    service.recordSettlement(entityId, id, Money.brl("25.00"), LocalDate.of(2026, 12, 10));
+
+    assertThat(context.direction()).isEqualTo(ObligationPort.Direction.PAYABLE);
+    assertThat(context.pendingBalance()).isEqualTo(Money.brl("100.00"));
+    ArgumentCaptor<Obligation> updated = ArgumentCaptor.forClass(Obligation.class);
+    org.mockito.Mockito.verify(repository).save(updated.capture());
+    assertThat(updated.getValue().settledAmount()).isEqualTo(Money.brl("25.00"));
+    assertThat(updated.getValue().pendingBalance()).isEqualTo(Money.brl("75.00"));
   }
 
   @Test

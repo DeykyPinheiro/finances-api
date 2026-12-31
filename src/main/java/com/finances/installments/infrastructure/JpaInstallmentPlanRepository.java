@@ -35,6 +35,18 @@ class JpaInstallmentPlanRepository implements InstallmentPlanRepository {
   }
 
   @Override
+  public Optional<com.finances.installments.domain.Installment> findInstallment(
+      FinancialEntityId entityId, UUID installmentId) {
+    return findInstallment("i.id = :value", entityId, installmentId);
+  }
+
+  @Override
+  public Optional<com.finances.installments.domain.Installment> findInstallmentByObligation(
+      FinancialEntityId entityId, UUID obligationId) {
+    return findInstallment("i.obligationId = :value", entityId, obligationId);
+  }
+
+  @Override
   public void add(InstallmentPlan plan) {
     entityManager.persist(InstallmentPlanJpaEntity.from(plan));
     plan.installments().stream()
@@ -62,6 +74,19 @@ class JpaInstallmentPlanRepository implements InstallmentPlanRepository {
         .getResultStream()
         .findFirst()
         .map(this::toDomain);
+  }
+
+  private Optional<com.finances.installments.domain.Installment> findInstallment(
+      String criteria, FinancialEntityId entityId, UUID value) {
+    return entityManager
+        .createQuery(
+            "from InstallmentJpaEntity i where i.financialEntityId = :entity and " + criteria,
+            InstallmentJpaEntity.class)
+        .setParameter("entity", entityId.value())
+        .setParameter("value", value)
+        .getResultStream()
+        .findFirst()
+        .map(InstallmentJpaEntity::toDomain);
   }
 
   private InstallmentPlan toDomain(InstallmentPlanJpaEntity entity) {

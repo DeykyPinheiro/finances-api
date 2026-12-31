@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Table(name = "installment_advance")
+@Table(name = "installment_advance", schema = "installments")
 class InstallmentAdvanceJpaEntity {
 
   @Id private UUID id;

@@ -18,7 +18,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
-@Table(name = "transaction")
+@Table(name = "transaction", schema = "transactions")
 @Getter
 @Setter
 @NoArgsConstructor
