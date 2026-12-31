@@ -24,6 +24,7 @@
             <Class name="com.finances.accounting.application.Ledger"/>
             <Class name="com.finances.accounting.application.LedgerQueries"/>
             <Class name="com.finances.finance.application.Operations"/>
+            <Class name="com.finances.obligation.application.Obligations"/>
         </Or>
     </Match>
     <!--

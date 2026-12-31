@@ -5,6 +5,7 @@ import com.finances.Money;
 import com.finances.accounting.api.AccountCategory;
 import com.finances.accounting.api.AccountingPort;
 import com.finances.accounting.api.EntryRequest;
+import com.finances.finance.api.OperationLookup;
 import com.finances.finance.domain.Operation;
 import com.finances.finance.domain.OperationRepository;
 import com.finances.finance.domain.OperationType;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-public class Operations {
+public class Operations implements OperationLookup {
 
   public record NewOperation(
       OperationType type,
@@ -75,6 +76,12 @@ public class Operations {
   @Transactional(readOnly = true)
   public Optional<Operation> find(FinancialEntityId entityId, UUID id) {
     return repository.findById(entityId, id);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean exists(FinancialEntityId entityId, UUID operationId) {
+    return repository.findById(entityId, operationId).isPresent();
   }
 
   private void requireValidAccounts(FinancialEntityId entityId, NewOperation command) {

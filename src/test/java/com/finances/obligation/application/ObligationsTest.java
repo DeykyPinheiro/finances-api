@@ -1,0 +1,164 @@
+package com.finances.obligation.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.finances.FinancialEntityId;
+import com.finances.Money;
+import com.finances.finance.api.OperationLookup;
+import com.finances.obligation.domain.Obligation;
+import com.finances.obligation.domain.ObligationDirection;
+import com.finances.obligation.domain.ObligationException;
+import com.finances.obligation.domain.ObligationRepository;
+import com.finances.obligation.domain.ObligationStatus;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class ObligationsTest {
+
+  private final ObligationRepository repository = mock(ObligationRepository.class);
+  private final OperationLookup operationLookup = mock(OperationLookup.class);
+  private final Obligations service = new Obligations(repository, operationLookup);
+  private final FinancialEntityId entityId = new FinancialEntityId(UUID.randomUUID());
+  private final LocalDate accrual = LocalDate.of(2026, 12, 1);
+  private final LocalDate due = LocalDate.of(2026, 12, 20);
+
+  @Test
+  void createsReusesIdempotentRejectsMismatchAndCancels() {
+    when(repository.save(any(Obligation.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    UUID originOperationId = UUID.randomUUID();
+    when(operationLookup.exists(entityId, originOperationId)).thenReturn(true);
+
+    var command =
+        new Obligations.NewObligation(
+            ObligationDirection.PAYABLE,
+            "Energia",
+            originOperationId,
+            accrual,
+            due,
+            Money.brl("150.00"),
+            "obl-1");
+
+    Obligation created = service.create(entityId, command);
+    assertThat(created.originalAmount()).isEqualTo(Money.brl("150.00"));
+    assertThat(created.idempotencyKey()).isEqualTo("obl-1");
+
+    when(repository.findByIdempotencyKey(entityId, "obl-1")).thenReturn(Optional.of(created));
+    assertThat(service.create(entityId, command)).isSameAs(created);
+
+    var mismatch =
+        new Obligations.NewObligation(
+            ObligationDirection.PAYABLE,
+            "Outro valor",
+            command.originOperationId(),
+            accrual,
+            due,
+            Money.brl("150.00"),
+            "obl-1");
+    assertThatThrownBy(() -> service.create(entityId, mismatch))
+        .isInstanceOf(ObligationException.class);
+
+    when(repository.findById(entityId, created.id())).thenReturn(Optional.of(created));
+    assertThat(service.find(entityId, created.id())).contains(created);
+
+    Obligation cancelled = service.cancel(entityId, created.id(), "Duplicada");
+    assertThat(cancelled.statusAt(due)).isEqualTo(ObligationStatus.CANCELLED);
+
+    assertThatThrownBy(() -> service.cancel(entityId, UUID.randomUUID(), "Inexistente"))
+        .isInstanceOf(ObligationException.class);
+  }
+
+  @Test
+  void rejectsOriginOperationFromAnotherEntityOrMissingOperation() {
+    UUID unknownOperation = UUID.randomUUID();
+    var command =
+        new Obligations.NewObligation(
+            ObligationDirection.PAYABLE,
+            "Compra",
+            unknownOperation,
+            accrual,
+            due,
+            Money.brl("150.00"),
+            "missing-origin");
+
+    assertThatThrownBy(() -> service.create(entityId, command))
+        .isInstanceOf(ObligationException.class);
+  }
+
+  @Test
+  void filtersByDuePeriodDirectionAndDerivedStatus() {
+    LocalDate from = LocalDate.of(2026, 12, 1);
+    LocalDate to = LocalDate.of(2026, 12, 31);
+    Obligation payable =
+        Obligation.create(
+            new Obligation.Metadata(
+                UUID.randomUUID(),
+                entityId,
+                ObligationDirection.PAYABLE,
+                "Internet",
+                null,
+                accrual,
+                LocalDate.of(2026, 12, 10)),
+            Money.brl("100.00"),
+            "p1");
+    Obligation receivable =
+        Obligation.create(
+            new Obligation.Metadata(
+                UUID.randomUUID(),
+                entityId,
+                ObligationDirection.RECEIVABLE,
+                "Cliente",
+                null,
+                accrual,
+                LocalDate.of(2026, 12, 25)),
+            Money.brl("300.00"),
+            "r1");
+
+    when(repository.findByDuePeriod(entityId, from, to)).thenReturn(List.of(payable, receivable));
+
+    LocalDate ref = LocalDate.of(2026, 12, 15);
+    assertThat(
+            service.listByDuePeriod(
+                entityId, new Obligations.DuePeriodQuery(from, to, null, null, ref)))
+        .containsExactly(payable, receivable);
+    assertThat(
+            service.listByDuePeriod(
+                entityId,
+                new Obligations.DuePeriodQuery(from, to, ObligationDirection.PAYABLE, null, ref)))
+        .containsExactly(payable);
+    assertThat(
+            service.listByDuePeriod(
+                entityId,
+                new Obligations.DuePeriodQuery(from, to, null, ObligationStatus.OVERDUE, ref)))
+        .containsExactly(payable);
+
+    assertThatThrownBy(
+            () ->
+                service.listByDuePeriod(
+                    entityId, new Obligations.DuePeriodQuery(to, from, null, null, ref)))
+        .isInstanceOf(ObligationException.class);
+    assertThatThrownBy(
+            () ->
+                service.listByDuePeriod(
+                    entityId, new Obligations.DuePeriodQuery(null, to, null, null, ref)))
+        .isInstanceOf(ObligationException.class);
+    assertThatThrownBy(
+            () ->
+                service.listByDuePeriod(
+                    entityId, new Obligations.DuePeriodQuery(from, null, null, null, ref)))
+        .isInstanceOf(ObligationException.class);
+    assertThatThrownBy(
+            () ->
+                service.listByDuePeriod(
+                    entityId,
+                    new Obligations.DuePeriodQuery(from, to, null, ObligationStatus.OVERDUE, null)))
+        .isInstanceOf(ObligationException.class);
+  }
+}
