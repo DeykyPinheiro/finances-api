@@ -3,6 +3,7 @@ package com.finances.obligation.application;
 import com.finances.FinancialEntityId;
 import com.finances.Money;
 import com.finances.finance.api.OperationLookup;
+import com.finances.obligation.api.ObligationPort;
 import com.finances.obligation.domain.Obligation;
 import com.finances.obligation.domain.ObligationDirection;
 import com.finances.obligation.domain.ObligationException;
@@ -19,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-public class Obligations {
+public class Obligations implements ObligationPort {
 
   /** Comando para registrar uma nova obrigação financeira. */
   public record NewObligation(
@@ -70,6 +71,53 @@ public class Obligations {
             command.originalAmount(),
             command.idempotencyKey());
     return repository.save(obligation);
+  }
+
+  @Override
+  public UUID create(FinancialEntityId entityId, ObligationPort.NewObligation request) {
+    Objects.requireNonNull(request, "request");
+    var existing = repository.findByIdempotencyKey(entityId, request.idempotencyKey());
+    if (existing.isPresent()) {
+      Obligation obligation = existing.get();
+      boolean sameRequest =
+          obligation.id().equals(request.id())
+              && obligation.direction().name().equals(request.direction().name())
+              && obligation.description().equals(request.description())
+              && Objects.equals(
+                  obligation.originOperationId().orElse(null), request.originOperationId())
+              && obligation.accrualDate().equals(request.accrualDate())
+              && obligation.dueDate().equals(request.dueDate())
+              && obligation.originalAmount().equals(request.amount());
+      if (!sameRequest) {
+        throw new ObligationException("Failed to reuse idempotency key with a different request");
+      }
+      return obligation.id();
+    }
+    if (repository.findById(entityId, request.id()).isPresent()) {
+      throw new ObligationException("Failed to create obligation with duplicated id");
+    }
+    if (request.originOperationId() != null
+        && !operationLookup.exists(entityId, request.originOperationId())) {
+      throw new ObligationException("Failed to find origin operation in financial entity");
+    }
+    Obligation obligation =
+        Obligation.create(
+            new Obligation.Metadata(
+                request.id(),
+                entityId,
+                ObligationDirection.valueOf(request.direction().name()),
+                request.description(),
+                request.originOperationId(),
+                request.accrualDate(),
+                request.dueDate()),
+            request.amount(),
+            request.idempotencyKey());
+    return repository.save(obligation).id();
+  }
+
+  @Override
+  public void cancelObligation(FinancialEntityId entityId, UUID obligationId, String reason) {
+    cancel(entityId, obligationId, reason);
   }
 
   public Obligation cancel(FinancialEntityId entityId, UUID id, String reason) {

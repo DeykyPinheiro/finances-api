@@ -93,6 +93,78 @@ class ObligationsTest {
   }
 
   @Test
+  void createsInstallmentObligationsIdempotentlyAndRejectsInvalidReferences() {
+    UUID id = UUID.randomUUID();
+    UUID operationId = UUID.randomUUID();
+    var request =
+        new com.finances.obligation.api.ObligationPort.NewObligation(
+            id,
+            com.finances.obligation.api.ObligationPort.Direction.PAYABLE,
+            "Parcela 1",
+            operationId,
+            accrual,
+            due,
+            Money.brl("50.00"),
+            "installment-1");
+    when(operationLookup.exists(entityId, operationId)).thenReturn(true);
+    when(repository.save(any(Obligation.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    assertThat(service.create(entityId, request)).isEqualTo(id);
+    Obligation created =
+        Obligation.create(
+            new Obligation.Metadata(
+                id, entityId, ObligationDirection.PAYABLE, "Parcela 1", operationId, accrual, due),
+            Money.brl("50.00"),
+            "installment-1");
+    when(repository.findByIdempotencyKey(entityId, "installment-1"))
+        .thenReturn(Optional.of(created));
+    assertThat(service.create(entityId, request)).isEqualTo(id);
+
+    var changed =
+        new com.finances.obligation.api.ObligationPort.NewObligation(
+            UUID.randomUUID(),
+            request.direction(),
+            request.description(),
+            request.originOperationId(),
+            request.accrualDate(),
+            request.dueDate(),
+            Money.brl("51.00"),
+            request.idempotencyKey());
+    assertThatThrownBy(() -> service.create(entityId, changed))
+        .isInstanceOf(ObligationException.class);
+
+    UUID unknownOperation = UUID.randomUUID();
+    var missingOrigin =
+        new com.finances.obligation.api.ObligationPort.NewObligation(
+            UUID.randomUUID(),
+            request.direction(),
+            request.description(),
+            unknownOperation,
+            request.accrualDate(),
+            request.dueDate(),
+            request.amount(),
+            "missing-operation");
+    assertThatThrownBy(() -> service.create(entityId, missingOrigin))
+        .isInstanceOf(ObligationException.class);
+
+    UUID duplicateId = UUID.randomUUID();
+    when(repository.findById(entityId, duplicateId)).thenReturn(Optional.of(created));
+    var duplicate =
+        new com.finances.obligation.api.ObligationPort.NewObligation(
+            duplicateId,
+            request.direction(),
+            request.description(),
+            null,
+            request.accrualDate(),
+            request.dueDate(),
+            request.amount(),
+            "new-key");
+    assertThatThrownBy(() -> service.create(entityId, duplicate))
+        .isInstanceOf(ObligationException.class);
+  }
+
+  @Test
   void filtersByDuePeriodDirectionAndDerivedStatus() {
     LocalDate from = LocalDate.of(2026, 12, 1);
     LocalDate to = LocalDate.of(2026, 12, 31);

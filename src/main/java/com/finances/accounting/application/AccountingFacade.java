@@ -32,6 +32,7 @@ public class AccountingFacade implements AccountingPort {
   @Transactional(readOnly = true)
   public Map<UUID, AccountCategory> accountCategories(FinancialEntityId entityId) {
     return accounts.findAll(entityId).stream()
+        .filter(Account::canReceiveEntries)
         .collect(
             Collectors.toMap(
                 Account::id, account -> AccountCategory.valueOf(account.type().name())));

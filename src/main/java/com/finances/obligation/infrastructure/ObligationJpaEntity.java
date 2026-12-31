@@ -17,6 +17,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "obligation")
+@SuppressWarnings("PMD.TooManyFields")
 class ObligationJpaEntity {
 
   @Id private UUID id;
