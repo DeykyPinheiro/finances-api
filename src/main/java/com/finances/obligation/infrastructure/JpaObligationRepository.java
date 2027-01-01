@@ -64,6 +64,20 @@ class JpaObligationRepository implements ObligationRepository {
   }
 
   @Override
+  public boolean hasUncancelledByOriginOperation(FinancialEntityId entityId, UUID operationId) {
+    Long count =
+        entityManager
+            .createQuery(
+                "select count(o.id) from ObligationJpaEntity o where o.financialEntityId = :entity"
+                    + " and o.originOperationId = :operation and o.cancelledAt is null",
+                Long.class)
+            .setParameter("entity", entityId.value())
+            .setParameter("operation", operationId)
+            .getSingleResult();
+    return count > 0;
+  }
+
+  @Override
   public Obligation save(Obligation obligation) {
     return entityManager.merge(ObligationJpaEntity.from(obligation)).toDomain();
   }

@@ -119,6 +119,58 @@ class ObligationsTest {
   }
 
   @Test
+  void exposesLockedAdjustmentContextAndPreservesOriginalAmount() {
+    UUID id = UUID.randomUUID();
+    Obligation open =
+        Obligation.create(
+            new Obligation.Metadata(
+                id, entityId, ObligationDirection.PAYABLE, "Aluguel", null, accrual, due),
+            Money.brl("100.00"),
+            "adjust-me");
+    when(repository.findByIdForUpdate(entityId, id)).thenReturn(Optional.of(open));
+    when(repository.save(any(Obligation.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    ObligationPort.AdjustmentContext context = service.adjustmentContext(entityId, id);
+    service.recordAdjustment(entityId, id, Money.brl("15.00"));
+
+    assertThat(context.totalAmount()).isEqualTo(Money.brl("100.00"));
+    ArgumentCaptor<Obligation> updated = ArgumentCaptor.forClass(Obligation.class);
+    org.mockito.Mockito.verify(repository).save(updated.capture());
+    assertThat(updated.getValue().originalAmount()).isEqualTo(Money.brl("100.00"));
+    assertThat(updated.getValue().adjustmentAmount()).isEqualTo(Money.brl("15.00"));
+    assertThat(updated.getValue().currentTotal()).isEqualTo(Money.brl("115.00"));
+  }
+
+  @Test
+  void checksForUncancelledObligationsBeforeOperationReversal() {
+    UUID operationId = UUID.randomUUID();
+    when(repository.hasUncancelledByOriginOperation(entityId, operationId)).thenReturn(true);
+
+    assertThat(service.hasUncancelledByOriginOperation(entityId, operationId)).isTrue();
+    when(repository.hasUncancelledByOriginOperation(entityId, operationId)).thenReturn(false);
+    assertThat(service.hasUncancelledByOriginOperation(entityId, operationId)).isFalse();
+  }
+
+  @Test
+  void doesNotCreateObligationsFromAnOperationWhoseJournalWasReversed() {
+    UUID operationId = UUID.randomUUID();
+    var command =
+        new Obligations.NewObligation(
+            ObligationDirection.PAYABLE,
+            "Compra revertida",
+            operationId,
+            accrual,
+            due,
+            Money.brl("50.00"),
+            "reversed-operation-source");
+
+    assertThatThrownBy(() -> service.create(entityId, command))
+        .isInstanceOf(ObligationException.class)
+        .hasMessageContaining("origin operation");
+  }
+
+  @Test
   void createsInstallmentObligationsIdempotentlyAndRejectsInvalidReferences() {
     UUID id = UUID.randomUUID();
     UUID operationId = UUID.randomUUID();

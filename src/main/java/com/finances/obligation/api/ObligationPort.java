@@ -32,11 +32,27 @@ public interface ObligationPort {
     }
   }
 
+  record AdjustmentContext(
+      Direction direction, Money totalAmount, Money settledAmount, Money pendingBalance) {
+    public AdjustmentContext {
+      Objects.requireNonNull(direction, "direction");
+      Objects.requireNonNull(totalAmount, "totalAmount");
+      Objects.requireNonNull(settledAmount, "settledAmount");
+      Objects.requireNonNull(pendingBalance, "pendingBalance");
+    }
+  }
+
   UUID create(FinancialEntityId entityId, NewObligation request);
 
   void cancelObligation(FinancialEntityId entityId, UUID obligationId, String reason);
 
   SettlementContext settlementContext(FinancialEntityId entityId, UUID obligationId);
+
+  AdjustmentContext adjustmentContext(FinancialEntityId entityId, UUID obligationId);
+
+  void recordAdjustment(FinancialEntityId entityId, UUID obligationId, Money delta);
+
+  boolean hasUncancelledByOriginOperation(FinancialEntityId entityId, UUID operationId);
 
   void recordSettlement(
       FinancialEntityId entityId, UUID obligationId, Money amount, LocalDate settlementDate);

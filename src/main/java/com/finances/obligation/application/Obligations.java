@@ -131,6 +131,32 @@ public class Obligations implements ObligationPort {
   }
 
   @Override
+  public ObligationPort.AdjustmentContext adjustmentContext(
+      FinancialEntityId entityId, UUID obligationId) {
+    Obligation obligation = requireForUpdate(entityId, obligationId);
+    if (obligation.cancellation().isPresent()) {
+      throw new ObligationException("Failed to adjust a cancelled obligation");
+    }
+    return new ObligationPort.AdjustmentContext(
+        ObligationPort.Direction.valueOf(obligation.direction().name()),
+        obligation.currentTotal(),
+        obligation.settledAmount(),
+        obligation.pendingBalance());
+  }
+
+  @Override
+  public void recordAdjustment(FinancialEntityId entityId, UUID obligationId, Money delta) {
+    Obligation obligation = requireForUpdate(entityId, obligationId);
+    repository.save(obligation.applyAdjustment(delta));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean hasUncancelledByOriginOperation(FinancialEntityId entityId, UUID operationId) {
+    return repository.hasUncancelledByOriginOperation(entityId, operationId);
+  }
+
+  @Override
   public void recordSettlement(
       FinancialEntityId entityId, UUID obligationId, Money amount, LocalDate settlementDate) {
     Obligation obligation = requireForUpdate(entityId, obligationId);

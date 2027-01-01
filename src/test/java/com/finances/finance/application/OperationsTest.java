@@ -14,6 +14,7 @@ import com.finances.Money;
 import com.finances.accounting.api.AccountCategory;
 import com.finances.accounting.api.AccountingPort;
 import com.finances.accounting.api.EntryRequest;
+import com.finances.finance.api.OperationLookup;
 import com.finances.finance.domain.Operation;
 import com.finances.finance.domain.OperationRepository;
 import com.finances.finance.domain.OperationType;
@@ -97,6 +98,13 @@ class OperationsTest {
 
     when(repository.findById(entityId, created.id())).thenReturn(Optional.of(created));
     assertThat(operations.find(entityId, created.id())).contains(created);
+    assertThat(operations.findOperation(entityId, created.id()))
+        .contains(
+            new OperationLookup.OperationDetails(created.id(), created.journalEntryId(), false));
+    when(repository.findByIdForUpdate(entityId, created.id())).thenReturn(Optional.of(created));
+    assertThat(operations.exists(entityId, created.id())).isTrue();
+    when(accounting.isEntryReversed(entityId, created.journalEntryId())).thenReturn(true);
+    assertThat(operations.exists(entityId, created.id())).isFalse();
   }
 
   @Test

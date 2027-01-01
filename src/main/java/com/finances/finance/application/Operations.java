@@ -79,9 +79,37 @@ public class Operations implements OperationLookup {
   }
 
   @Override
-  @Transactional(readOnly = true)
   public boolean exists(FinancialEntityId entityId, UUID operationId) {
-    return repository.findById(entityId, operationId).isPresent();
+    return findOperationForUpdate(entityId, operationId)
+        .filter(operation -> !operation.reversed())
+        .isPresent();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<OperationLookup.OperationDetails> findOperation(
+      FinancialEntityId entityId, UUID operationId) {
+    return repository
+        .findById(entityId, operationId)
+        .map(
+            operation ->
+                new OperationLookup.OperationDetails(
+                    operation.id(),
+                    operation.journalEntryId(),
+                    accounting.isEntryReversed(entityId, operation.journalEntryId())));
+  }
+
+  @Override
+  public Optional<OperationLookup.OperationDetails> findOperationForUpdate(
+      FinancialEntityId entityId, UUID operationId) {
+    return repository
+        .findByIdForUpdate(entityId, operationId)
+        .map(
+            operation ->
+                new OperationLookup.OperationDetails(
+                    operation.id(),
+                    operation.journalEntryId(),
+                    accounting.isEntryReversed(entityId, operation.journalEntryId())));
   }
 
   private void requireValidAccounts(FinancialEntityId entityId, NewOperation command) {

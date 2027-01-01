@@ -92,6 +92,11 @@ public class Ledger {
     return reversal;
   }
 
+  @Transactional(readOnly = true)
+  public boolean isReversed(FinancialEntityId entityId, UUID entryId) {
+    return entries.isReversed(entityId, entryId);
+  }
+
   private void requireOpenPeriod(FinancialEntityId entityId, LocalDate date) {
     boolean closed =
         periods.find(entityId, YearMonth.from(date)).filter(AccountingPeriod::isClosed).isPresent();

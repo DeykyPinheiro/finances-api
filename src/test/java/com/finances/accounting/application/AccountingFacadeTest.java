@@ -124,4 +124,32 @@ class AccountingFacadeTest {
             new JournalLine(secondLiabilityId, Side.DEBIT, Money.brl("60.00")),
             new JournalLine(cashId, Side.CREDIT, Money.brl("100.00")));
   }
+
+  @Test
+  void exposesJournalEntryReversalThroughTheAccountingPort() {
+    UUID originalEntryId = UUID.randomUUID();
+    UUID reversalEntryId = UUID.randomUUID();
+    LocalDate date = LocalDate.of(2027, 1, 10);
+    JournalEntry reversal =
+        JournalEntry.post(
+            entityId,
+            date,
+            Instant.EPOCH,
+            "Reversão",
+            "reverse-1",
+            List.of(
+                new JournalLine(UUID.randomUUID(), Side.DEBIT, Money.brl("10.00")),
+                new JournalLine(UUID.randomUUID(), Side.CREDIT, Money.brl("10.00"))));
+    reversal =
+        JournalEntry.reconstitute(
+            new JournalEntry.Header(
+                reversalEntryId, entityId, date, Instant.EPOCH, "Reversão", "reverse-1"),
+            originalEntryId,
+            reversal.lines());
+    when(ledger.reverse(entityId, originalEntryId, date, "Motivo", "reverse-1"))
+        .thenReturn(reversal);
+
+    assertThat(facade.reverseEntry(entityId, originalEntryId, date, "Motivo", "reverse-1"))
+        .isEqualTo(reversalEntryId);
+  }
 }

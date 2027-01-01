@@ -16,5 +16,7 @@ public interface ObligationRepository {
 
   List<Obligation> findByDuePeriod(FinancialEntityId entityId, LocalDate from, LocalDate to);
 
+  boolean hasUncancelledByOriginOperation(FinancialEntityId entityId, UUID operationId);
+
   Obligation save(Obligation obligation);
 }

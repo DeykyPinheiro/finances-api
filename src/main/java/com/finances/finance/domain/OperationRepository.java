@@ -10,5 +10,7 @@ public interface OperationRepository {
 
   Optional<Operation> findById(FinancialEntityId entityId, UUID id);
 
+  Optional<Operation> findByIdForUpdate(FinancialEntityId entityId, UUID id);
+
   Optional<Operation> findByJournalEntry(FinancialEntityId entityId, UUID journalEntryId);
 }

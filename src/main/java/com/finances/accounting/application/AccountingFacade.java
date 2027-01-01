@@ -58,4 +58,20 @@ public class AccountingFacade implements AccountingPort {
                     .toList()));
     return entry.id();
   }
+
+  @Override
+  public UUID reverseEntry(
+      FinancialEntityId entityId,
+      UUID entryId,
+      java.time.LocalDate date,
+      String reason,
+      String idempotencyKey) {
+    return ledger.reverse(entityId, entryId, date, reason, idempotencyKey).id();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isEntryReversed(FinancialEntityId entityId, UUID entryId) {
+    return ledger.isReversed(entityId, entryId);
+  }
 }

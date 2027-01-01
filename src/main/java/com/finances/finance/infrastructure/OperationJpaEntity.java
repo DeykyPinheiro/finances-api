@@ -67,4 +67,8 @@ class OperationJpaEntity {
         destinationAccountId,
         journalEntryId);
   }
+
+  UUID financialEntityId() {
+    return financialEntityId;
+  }
 }

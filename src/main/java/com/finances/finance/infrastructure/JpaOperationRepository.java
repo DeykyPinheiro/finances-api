@@ -4,6 +4,7 @@ import com.finances.FinancialEntityId;
 import com.finances.finance.domain.Operation;
 import com.finances.finance.domain.OperationRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -30,6 +31,16 @@ class JpaOperationRepository implements OperationRepository {
   @Override
   public Optional<Operation> findById(FinancialEntityId entityId, UUID id) {
     return find(BY_ID, entityId, id);
+  }
+
+  @Override
+  public Optional<Operation> findByIdForUpdate(FinancialEntityId entityId, UUID id) {
+    OperationJpaEntity entity =
+        entityManager.find(OperationJpaEntity.class, id, LockModeType.PESSIMISTIC_WRITE);
+    if (entity == null || !entity.financialEntityId().equals(entityId.value())) {
+      return Optional.empty();
+    }
+    return Optional.of(entity.toDomain());
   }
 
   @Override
