@@ -75,6 +75,36 @@ public class LedgerQueries {
     return current != null ? current : Money.zero(DEFAULT_CURRENCY);
   }
 
+  public List<AccountingMovement> movements(
+      FinancialEntityId entityId, UUID accountId, LocalDate from, LocalDate to) {
+    requireValidRange(from, to);
+    Account account = requireAccount(entityId, accountId);
+    List<AccountingMovement> result = new ArrayList<>();
+    for (JournalEntry entry : entries.findByPeriod(entityId, from, to)) {
+      for (JournalLine line : entry.lines()) {
+        if (line.accountId().equals(accountId)) {
+          result.add(
+              new AccountingMovement(
+                  entry.id(),
+                  entry.entryDate(),
+                  entry.description(),
+                  entry.reversalOf().orElse(null),
+                  increases(account.nature(), line.side()),
+                  line.value()));
+        }
+      }
+    }
+    return List.copyOf(result);
+  }
+
+  public record AccountingMovement(
+      UUID journalEntryId,
+      LocalDate date,
+      String description,
+      UUID reversalOf,
+      boolean increasesBalance,
+      Money amount) {}
+
   public AccountStatement statement(
       FinancialEntityId entityId, UUID accountId, LocalDate from, LocalDate to) {
     requireValidRange(from, to);

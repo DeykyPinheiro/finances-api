@@ -157,6 +157,26 @@ public class Obligations implements ObligationPort {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<ObligationPort.DueItem> dueItems(
+      FinancialEntityId entityId, LocalDate from, LocalDate to) {
+    if (from == null || to == null || from.isAfter(to)) {
+      throw new ObligationException("Failed to validate obligation due period range");
+    }
+    return repository.findByDuePeriod(entityId, from, to).stream()
+        .filter(obligation -> obligation.cancellation().isEmpty())
+        .filter(obligation -> obligation.pendingBalance().isPositive())
+        .map(
+            obligation ->
+                new ObligationPort.DueItem(
+                    obligation.id(),
+                    ObligationPort.Direction.valueOf(obligation.direction().name()),
+                    obligation.dueDate(),
+                    obligation.pendingBalance()))
+        .toList();
+  }
+
+  @Override
   public void recordSettlement(
       FinancialEntityId entityId, UUID obligationId, Money amount, LocalDate settlementDate) {
     Obligation obligation = requireForUpdate(entityId, obligationId);

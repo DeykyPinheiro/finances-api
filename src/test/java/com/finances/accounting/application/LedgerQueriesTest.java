@@ -151,4 +151,34 @@ class LedgerQueriesTest {
         .isInstanceOf(AccountingException.class)
         .hasMessageContaining("multiple currencies");
   }
+
+  @Test
+  void exposesAccountMovementsWithBalanceDirectionAndReversalReference() {
+    LocalDate date = LocalDate.of(2027, 1, 5);
+    JournalEntry receipt =
+        JournalEntry.post(
+            entityId,
+            date,
+            Instant.EPOCH,
+            "Recebimento",
+            "movement-1",
+            List.of(
+                new JournalLine(cash.id(), Side.DEBIT, Money.brl("25.00")),
+                new JournalLine(revenue.id(), Side.CREDIT, Money.brl("25.00"))));
+    JournalEntry reversal =
+        receipt.reverse(date.plusDays(1), Instant.EPOCH.plusSeconds(1), "Estorno", "movement-2");
+    when(accounts.findAll(entityId)).thenReturn(List.of(cash, revenue));
+    when(entries.findByPeriod(entityId, date, date.plusDays(1)))
+        .thenReturn(List.of(receipt, reversal));
+
+    List<LedgerQueries.AccountingMovement> movements =
+        queries.movements(entityId, cash.id(), date, date.plusDays(1));
+
+    assertThat(movements).hasSize(2);
+    assertThat(movements.get(0).increasesBalance()).isTrue();
+    assertThat(movements.get(1).increasesBalance()).isFalse();
+    assertThat(movements.get(1).reversalOf()).isEqualTo(receipt.id());
+    assertThatThrownBy(() -> queries.movements(entityId, cash.id(), date.plusDays(1), date))
+        .isInstanceOf(AccountingException.class);
+  }
 }

@@ -30,7 +30,8 @@ class AccountingFacadeTest {
 
   private final AccountRepository accounts = mock(AccountRepository.class);
   private final Ledger ledger = mock(Ledger.class);
-  private final AccountingFacade facade = new AccountingFacade(accounts, ledger);
+  private final LedgerQueries queries = mock(LedgerQueries.class);
+  private final AccountingFacade facade = new AccountingFacade(accounts, ledger, queries);
   private final FinancialEntityId entityId = new FinancialEntityId(UUID.randomUUID());
 
   @Test

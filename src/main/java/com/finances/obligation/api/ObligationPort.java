@@ -42,6 +42,8 @@ public interface ObligationPort {
     }
   }
 
+  record DueItem(UUID obligationId, Direction direction, LocalDate dueDate, Money pendingBalance) {}
+
   UUID create(FinancialEntityId entityId, NewObligation request);
 
   void cancelObligation(FinancialEntityId entityId, UUID obligationId, String reason);
@@ -53,6 +55,8 @@ public interface ObligationPort {
   void recordAdjustment(FinancialEntityId entityId, UUID obligationId, Money delta);
 
   boolean hasUncancelledByOriginOperation(FinancialEntityId entityId, UUID operationId);
+
+  java.util.List<DueItem> dueItems(FinancialEntityId entityId, LocalDate from, LocalDate to);
 
   void recordSettlement(
       FinancialEntityId entityId, UUID obligationId, Money amount, LocalDate settlementDate);

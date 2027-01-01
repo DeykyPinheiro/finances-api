@@ -12,6 +12,7 @@ A aplicação segue um **Monólito Modular** com **Clean Architecture** e **DDD*
 | `transaction` | Lançamentos financeiros e valor monetário (referencia apenas `accountId`) | Sim |
 | `shared` | Contratos transversais sem regra de negócio (`BusinessException`, `EntityNotFoundException`, `PageQuery`, `PageResult`) e suporte web global | Não (biblioteca/kernel) |
 | `bootstrap` | Composição Spring Security (`ResourceServerConfig`, `SecurityFilter`) e endpoint `/hello` | Não (camada de inicialização) |
+| `treasury` | Classificação de caixa, bancos e cartões, posição de liquidez, conciliação manual e projeção de caixa | Possível |
 
 ## 2. Mapa de Dependências
 
@@ -62,3 +63,11 @@ Qualquer supressão exige justificativa explícita no código ou filtro versiona
 - **Checkstyle:** `// CHECKSTYLE.OFF: <Regra> - <justificativa>` ... `// CHECKSTYLE.ON: <Regra>`.
 - **PMD:** `@SuppressWarnings("PMD.<Regra>")` acompanhado de comentário explicando o motivo.
 - **SpotBugs:** filtro versionado em `config/spotbugs-exclude.xml` com comentário do motivo técnico.
+
+## 6. Tesouraria e conciliação
+
+- O módulo `treasury` mantém sua classificação operacional em schema próprio. As contas e os saldos contábeis continuam como fonte dos lançamentos.
+- Caixa e bancos são contas patrimoniais de ativo e compõem o saldo disponível. Cartões são contas de passivo e aparecem na posição, mas não são somados à liquidez.
+- A conciliação manual guarda a fotografia do saldo externo, o saldo reconstruído do razão e a diferença. Itens registram correspondência, ausência, duplicidade e divergência sem editar lançamentos.
+- O fluxo realizado usa movimentos de caixa e bancos. O projetado acrescenta obrigações abertas com vencimento no período e fica separado do saldo disponível.
+- Valores em moedas distintas não são agregados. Importação CSV/OFX permanece posterior.

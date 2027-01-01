@@ -31,6 +31,9 @@
             <Class name="com.finances.adjustments.application.Adjustments"/>
             <Class name="com.finances.adjustments.application.AdjustmentAccounting"/>
             <Class name="com.finances.reversals.application.Reversals"/>
+            <Class name="com.finances.treasury.application.TreasuryAccounts"/>
+            <Class name="com.finances.treasury.application.TreasuryQueries"/>
+            <Class name="com.finances.treasury.application.Reconciliations"/>
         </Or>
     </Match>
     <!--
@@ -39,6 +42,11 @@
     <Match>
         <Bug pattern="URF_UNREAD_FIELD"/>
         <Class name="com.finances.accounting.infrastructure.JournalLineEmbeddable"/>
+        <Field name="financialEntityId"/>
+    </Match>
+    <Match>
+        <Bug pattern="URF_UNREAD_FIELD"/>
+        <Class name="com.finances.treasury.infrastructure.ReconciliationItemJpaEntity"/>
         <Field name="financialEntityId"/>
     </Match>
 </FindBugsFilter>
